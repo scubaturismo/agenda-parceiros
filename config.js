@@ -1,7 +1,7 @@
 // Configurações que a Scuba edita à mão.
 window.CONFIG = {
   // URL do Apps Script publicado (termina em /exec). Vazio = modo demonstração.
-  apiUrl: "",
+  apiUrl: "https://script.google.com/macros/s/AKfycbyCD-54mAOXS7x-ii98VbFQsL_FiKL1vqQY_JYbO1BYII8-RLqiBhvfjK1Xjc7yTAh6/exec",
 
   mostrarValor: true,
 
