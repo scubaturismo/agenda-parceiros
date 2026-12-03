@@ -1,0 +1,175 @@
+{
+    "saidas":  [
+                   {
+                       "inicio":  "2026-12-15",
+                       "fim":  "2026-12-16",
+                       "produto":  "coral",
+                       "titulo":  "Pernoite - Parcel das Paredes - coral cidadã",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  10
+                   },
+                   {
+                       "inicio":  "2026-12-27",
+                       "fim":  "2026-12-27",
+                       "produto":  "tamar",
+                       "titulo":  "Bate Volta - Recife de Areia - Tartaruga em abrolhos - Centro Tamar",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  10
+                   },
+                   {
+                       "inicio":  "2026-12-29",
+                       "fim":  "2026-12-29",
+                       "produto":  "parcel",
+                       "titulo":  "Bate Volta - Parcel das Pares - Turismo",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  2
+                   },
+                   {
+                       "inicio":  "2026-12-31",
+                       "fim":  "2026-12-31",
+                       "produto":  "parcel",
+                       "titulo":  "Bate Volta - Parcel",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  10
+                   },
+                   {
+                       "inicio":  "2027-01-03",
+                       "fim":  "2027-01-03",
+                       "produto":  "parcel",
+                       "titulo":  "Bate Volta - Parcel",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  10
+                   },
+                   {
+                       "inicio":  "2027-01-04",
+                       "fim":  "2027-01-05",
+                       "produto":  "abrolhos",
+                       "titulo":  "Pernoite - Abrolhos",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  9
+                   },
+                   {
+                       "inicio":  "2027-01-08",
+                       "fim":  "2027-01-10",
+                       "produto":  "abrolhos",
+                       "titulo":  "Pernoite - Abrolhos",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  10
+                   },
+                   {
+                       "inicio":  "2027-01-12",
+                       "fim":  "2027-01-14",
+                       "produto":  "abrolhos",
+                       "titulo":  "Pernoite - Abrolhos",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  9
+                   },
+                   {
+                       "inicio":  "2027-01-16",
+                       "fim":  "2027-01-17",
+                       "produto":  "abrolhos",
+                       "titulo":  "Pernoite - Abrolhos",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  10
+                   },
+                   {
+                       "inicio":  "2027-01-19",
+                       "fim":  "2027-01-19",
+                       "produto":  "coral",
+                       "titulo":  "Bate e volta - Parcel as Paredes - coral cidadã",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  10
+                   },
+                   {
+                       "inicio":  "2027-01-21",
+                       "fim":  "2027-01-24",
+                       "produto":  "imd",
+                       "titulo":  "Tartaruga em Abrolhos - Expedição - IMD",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  10
+                   },
+                   {
+                       "inicio":  "2027-01-27",
+                       "fim":  "2027-01-27",
+                       "produto":  "tamar",
+                       "titulo":  "Bate Volta - Tartaruga em Abrolhos - Centro Tamar",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  10
+                   },
+                   {
+                       "inicio":  "2027-01-29",
+                       "fim":  "2027-01-31",
+                       "produto":  "canoa",
+                       "titulo":  "Pernoite - Abrolhos - Canoa Havaiana",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  10
+                   },
+                   {
+                       "inicio":  "2027-02-05",
+                       "fim":  "2027-02-05",
+                       "produto":  "parcel",
+                       "titulo":  "Bate Volta - Parcel",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  10
+                   },
+                   {
+                       "inicio":  "2027-02-06",
+                       "fim":  "2027-02-06",
+                       "produto":  "parcel",
+                       "titulo":  "Bate Volta - Parcel",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  10
+                   },
+                   {
+                       "inicio":  "2027-02-07",
+                       "fim":  "2027-02-07",
+                       "produto":  "parcel",
+                       "titulo":  "Bate Volta - Parcel",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  10
+                   },
+                   {
+                       "inicio":  "2027-02-08",
+                       "fim":  "2027-02-08",
+                       "produto":  "parcel",
+                       "titulo":  "Bate Volta - Parcel",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  10
+                   },
+                   {
+                       "inicio":  "2027-02-09",
+                       "fim":  "2027-02-09",
+                       "produto":  "parcel",
+                       "titulo":  "Bate Volta - Parcel",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  10
+                   },
+                   {
+                       "inicio":  "2027-02-13",
+                       "fim":  "2027-02-13",
+                       "produto":  "coral",
+                       "titulo":  "Bate e volta - coral cidadã",
+                       "barco":  "Terra Matter",
+                       "lotacao":  10,
+                       "vagasLivres":  10
+                   }
+               ]
+}

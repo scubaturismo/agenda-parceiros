@@ -1,0 +1,40 @@
+name: Agenda pública
+
+# Gera publico/agenda.json: só datas, produto e vagas livres — sem nomes de parceiros ou clientes.
+# É o arquivo que o site scubaturismo.com.br lê para mostrar as próximas saídas.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # a cada 15 minutos (o GitHub pode atrasar alguns minutos)
+  workflow_dispatch:         # botão "Run workflow" para atualizar na hora
+
+permissions:
+  contents: write
+
+concurrency:
+  group: agenda-publica
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar agenda do Apps Script
+        run: |
+          set -euo pipefail
+          API=$(grep -o 'https://script.google.com/macros/s/[^"]*/exec' config.js | head -n1)
+          curl -fsSL --max-time 60 "${API}?nome=site-publico" -o /tmp/api.json
+          # Só segue se a resposta estiver ok; nunca publica nomes de parceiros/clientes.
+          jq -e '.ok == true' /tmp/api.json > /dev/null
+          mkdir -p publico
+          jq '{saidas: [.saidas[] | {inicio, fim, produto, titulo, barco, lotacao, vagasLivres}]}' /tmp/api.json > publico/agenda.json
+          echo "Saídas: $(jq '.saidas | length' publico/agenda.json)"
+
+      - name: Salvar se mudou
+        run: |
+          git config user.name "agenda-bot"
+          git config user.email "agenda-bot@users.noreply.github.com"
+          git add publico/agenda.json
+          git diff --cached --quiet || (git commit -m "Agenda pública atualizada" && git push)
