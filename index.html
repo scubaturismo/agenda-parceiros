@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda de Saídas · Scuba Caravelas · Parceiros</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root {
+    --mar: #063a52; --mar-2: #0b5878; --areia: #f6f3ec; --texto: #1d2a30;
+    --suave: #5d6b72; --linha: #e3ded2; --branco: #fff; --ok: #1f7a4d; --alerta: #b45309; --erro: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--areia); color: var(--texto); line-height: 1.45; }
+  header { background: linear-gradient(160deg, var(--mar) 0%, var(--mar-2) 100%); color: var(--branco); padding: 28px 20px 72px; }
+  .wrap { max-width: 880px; margin: 0 auto; }
+  .marca { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; opacity: .75; margin: 0 0 6px; }
+  h1 { font-size: clamp(26px, 5vw, 36px); margin: 0 0 6px; font-weight: 700; }
+  .sub { margin: 0; opacity: .85; font-size: 15px; }
+  .meta { margin-top: 14px; font-size: 13px; opacity: .8; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .meta b { font-weight: 600; }
+  .demo { background: #fff4d6; color: #7a5200; border-radius: 10px; padding: 10px 14px; font-size: 14px; margin-bottom: 12px; }
+
+  main { margin-top: -48px; padding: 0 16px 48px; }
+  .filtros { background: var(--branco); border-radius: 14px; padding: 14px; display: flex; flex-wrap: wrap; gap: 8px; box-shadow: 0 6px 24px rgba(6,58,82,.12); }
+  .chip { border: 1.5px solid var(--linha); background: var(--branco); color: var(--texto); border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+  .chip .ponto { width: 9px; height: 9px; border-radius: 50%; }
+  .chip[aria-pressed="true"] { background: var(--mar); border-color: var(--mar); color: var(--branco); }
+
+  h2.mes { font-size: 14px; text-transform: uppercase; letter-spacing: .12em; color: var(--suave); margin: 32px 4px 12px; font-weight: 600; }
+  .card { background: var(--branco); border-radius: 14px; display: grid; grid-template-columns: 84px 1fr; overflow: hidden; margin-bottom: 12px; border: 1px solid var(--linha); }
+  .card.esgotado { opacity: .7; }
+  .data { color: var(--branco); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 6px; text-align: center; }
+  .data .dia { font-size: 30px; font-weight: 700; line-height: 1; }
+  .data .semana { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: .9; margin-top: 4px; }
+  .data .ate { font-size: 12px; margin-top: 6px; opacity: .9; }
+  .corpo { padding: 14px 16px; }
+  .topo { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+  .tag { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+  .barco { font-size: 13px; color: var(--suave); }
+  .titulo { font-size: 17px; font-weight: 650; margin: 2px 0 4px; }
+  .resumo { font-size: 14px; color: var(--suave); margin: 0 0 10px; }
+  .info { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; margin-bottom: 10px; }
+  .info b { font-weight: 600; }
+
+  .vagas { margin-bottom: 12px; }
+  .vagas .linha { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 5px; }
+  .vagas .num { font-weight: 700; }
+  .vagas .num.poucas { color: var(--alerta); }
+  .vagas .num.zero { color: var(--erro); }
+  .barra { height: 7px; background: #ebe7dd; border-radius: 99px; overflow: hidden; }
+  .barra span { display: block; height: 100%; border-radius: 99px; }
+
+  .minhas { background: #f1f7f4; border: 1px solid #cfe5d9; border-radius: 10px; padding: 8px 12px; font-size: 13.5px; margin-bottom: 12px; }
+  .minhas p { margin: 0 0 4px; font-weight: 600; color: var(--ok); }
+  .minhas ul { margin: 0; padding-left: 18px; }
+  .status { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 1px 7px; border-radius: 99px; margin-left: 4px; }
+  .status.pendente { background: #fff1cc; color: #7a5200; }
+  .status.confirmada { background: #d9f2e3; color: var(--ok); }
+  .status.cancelada { background: #fde0dd; color: var(--erro); }
+
+  .acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { font: inherit; font-size: 14px; font-weight: 600; border-radius: 9px; padding: 8px 14px; cursor: pointer; border: 1.5px solid transparent; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:disabled { cursor: not-allowed; opacity: .5; }
+  .btn-res { background: var(--mar); color: var(--branco); }
+  .btn-res:hover:not(:disabled) { background: var(--mar-2); }
+  .btn-sec { background: var(--branco); color: var(--mar); border-color: var(--linha); }
+  .btn-sec:hover:not(:disabled) { border-color: var(--mar); }
+  .vazio, .aviso-tela { text-align: center; color: var(--suave); padding: 40px 0; }
+  .aviso-tela.erro { color: var(--erro); }
+  footer { text-align: center; font-size: 13px; color: var(--suave); padding: 0 16px 40px; }
+
+  /* Modal de pré-reserva */
+  dialog { border: 0; border-radius: 16px; padding: 0; width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 24px); box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+  dialog::backdrop { background: rgba(6,30,42,.55); }
+  .modal-cab { background: var(--mar); color: var(--branco); padding: 16px 20px; }
+  .modal-cab h3 { margin: 0; font-size: 18px; }
+  .modal-cab p { margin: 4px 0 0; font-size: 14px; opacity: .85; }
+  form { padding: 16px 20px 20px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 6px; }
+  label small { font-weight: 400; color: var(--suave); }
+  input, textarea { width: 100%; font: inherit; font-size: 15px; padding: 9px 11px; border: 1.5px solid var(--linha); border-radius: 9px; background: var(--branco); color: var(--texto); }
+  input:focus, textarea:focus { outline: 2px solid var(--mar-2); outline-offset: 0; border-color: var(--mar-2); }
+  .cliente { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .cliente .n { width: 22px; font-size: 13px; color: var(--suave); text-align: right; flex: none; }
+  .cliente button { flex: none; width: 36px; height: 38px; border: 1.5px solid var(--linha); background: var(--branco); border-radius: 9px; cursor: pointer; font-size: 18px; color: var(--suave); }
+  .add { background: none; border: 0; color: var(--mar-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 4px 0; }
+  .add:disabled { color: var(--suave); cursor: default; }
+  .resumo-form { margin: 14px 0 0; font-size: 14px; color: var(--suave); }
+  .erro-form { color: var(--erro); font-size: 14px; margin: 10px 0 0; min-height: 1em; }
+  .rodape-form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--texto); color: var(--branco); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: .2s; pointer-events: none; z-index: 10; max-width: calc(100vw - 32px); }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (max-width: 480px) { .card { grid-template-columns: 68px 1fr; } .data .dia { font-size: 24px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <p class="marca">Scuba Caravelas · Uso interno de parceiros</p>
+    <h1>Agenda de saídas</h1>
+    <p class="sub">Vagas em tempo real. Faça a pré-reserva dos seus clientes — a Scuba confirma a reserva oficial.</p>
+    <div class="meta" id="meta"></div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="filtros" id="filtros" role="group" aria-label="Filtrar saídas"></div>
+    <div id="lista"><p class="aviso-tela">Carregando agenda…</p></div>
+  </div>
+</main>
+
+<footer>Agenda sujeita a condições de mar e tempo. A pré-reserva segura as vagas; a reserva só vale depois da confirmação da Scuba.</footer>
+
+<dialog id="modal">
+  <div class="modal-cab"><h3 id="m-titulo"></h3><p id="m-sub"></p></div>
+  <form id="form" novalidate>
+    <label>Clientes <small id="m-limite"></small></label>
+    <div id="clientes"></div>
+    <button type="button" class="add" id="add">+ Adicionar cliente</button>
+    <label for="contato">Telefone de contato <small>(seu ou do cliente responsável)</small></label>
+    <input id="contato" type="tel" autocomplete="tel" placeholder="(73) 9 9999-9999" required>
+    <label for="obs">Observação <small>(opcional: certificação, batismo, restrição alimentar…)</small></label>
+    <textarea id="obs" rows="2" maxlength="300"></textarea>
+    <p class="resumo-form" id="m-resumo"></p>
+    <p class="erro-form" id="m-erro" role="alert"></p>
+    <div class="rodape-form">
+      <button type="button" class="btn btn-sec" id="cancelar">Cancelar</button>
+      <button type="submit" class="btn btn-res" id="enviar">Enviar pré-reserva</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="data/saidas.js"></script>
+<script>
+(function () {
+  const C = window.CONFIG, P = C.produtos;
+  const SEM = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  const MES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+  const codigo = new URLSearchParams(location.search).get("p") || "";
+  const DEMO = !C.apiUrl;
+  const $ = id => document.getElementById(id);
+
+  let saidas = [], parceiro = "", atualizadoEm = null, filtro = "todos", atual = null;
+
+  /* ---------- utilitários ---------- */
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const d = s => { const [a, m, dd] = s.split("-").map(Number); return new Date(a, m - 1, dd); };
+  const dm = x => String(x.getDate()).padStart(2, "0") + "/" + String(x.getMonth() + 1).padStart(2, "0");
+  const noites = s => Math.round((d(s.fim) - d(s.inicio)) / 864e5);
+  const duracao = s => { const n = noites(s); return n === 0 ? "1 dia" : (n + 1) + " dias / " + n + (n === 1 ? " noite" : " noites"); };
+  const quando = s => noites(s) === 0 ? SEM[d(s.inicio).getDay()] + ", " + dm(d(s.inicio)) : dm(d(s.inicio)) + " a " + dm(d(s.fim));
+  const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
+
+  /* ---------- dados: API real ou demonstração ---------- */
+  const DEMO_KEY = "scuba-demo-reservas";
+  const demoReservas = () => JSON.parse(localStorage.getItem(DEMO_KEY) || "[]");
+
+  async function carregar() {
+    if (DEMO) {
+      parceiro = C.demoParceiros[codigo] || C.demoParceiros.demo;
+      const res = demoReservas();
+      saidas = window.SAIDAS_DEMO.map(s => {
+        const daSaida = res.filter(r => r.id === s.id && r.status !== "cancelada");
+        const ocup = s.ocupadas + daSaida.reduce((n, r) => n + r.qtd, 0);
+        return Object.assign({}, s, {
+          vagasLivres: Math.max(0, s.lotacao - ocup),
+          minhasReservas: daSaida.filter(r => r.parceiro === parceiro)
+        });
+      });
+      atualizadoEm = new Date();
+      return;
+    }
+    if (!codigo) throw new Error("Este endereço precisa do seu link de parceiro. Peça o link à Scuba.");
+    const r = await fetch(C.apiUrl + "?p=" + encodeURIComponent(codigo));
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.erro || "Não foi possível carregar a agenda.");
+    parceiro = j.parceiro; saidas = j.saidas; atualizadoEm = new Date(j.atualizadoEm);
+  }
+
+  async function enviarReserva(dados) {
+    if (DEMO) {
+      const s = saidas.find(x => x.id === dados.saidaId);
+      if (dados.clientes.length > s.vagasLivres) throw new Error("Só restam " + s.vagasLivres + " vaga(s) nesta saída.");
+      const res = demoReservas();
+      res.push({ id: s.id, parceiro, qtd: dados.clientes.length, clientes: dados.clientes, contato: dados.contato, obs: dados.obs, status: "pendente", criadaEm: new Date().toISOString() });
+      localStorage.setItem(DEMO_KEY, JSON.stringify(res));
+      return;
+    }
+    const r = await fetch(C.apiUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ p: codigo }, dados)) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.erro || "Não foi possível enviar a pré-reserva.");
+  }
+
+  /* ---------- tela ---------- */
+  function cabecalho() {
+    $("meta").innerHTML =
+      "<span>Parceiro: <b>" + esc(parceiro) + "</b></span>" +
+      "<span>Atualizado às " + atualizadoEm.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + "</span>";
+    if (DEMO && !$("aviso-demo")) {
+      const a = document.createElement("div");
+      a.className = "demo"; a.id = "aviso-demo";
+      a.innerHTML = "<b>Modo demonstração.</b> As pré-reservas ficam só neste navegador. " +
+        '<button class="add" type="button" id="limpar-demo">Apagar reservas de teste</button>';
+      $("filtros").before(a);
+      $("limpar-demo").onclick = async () => { localStorage.removeItem(DEMO_KEY); await atualizar(); toast("Reservas de teste apagadas"); };
+    }
+  }
+
+  function chips() {
+    const usados = [...new Set(saidas.map(s => s.produto))].filter(k => P[k]);
+    const temMinhas = saidas.some(s => s.minhasReservas && s.minhasReservas.length);
+    const op = [["todos", "Todas as saídas", null]]
+      .concat(temMinhas ? [["minhas", "★ Minhas pré-reservas", null]] : [])
+      .concat(usados.map(k => [k, P[k].nome, P[k].cor]));
+    if (!op.some(o => o[0] === filtro)) filtro = "todos";
+    const el = $("filtros"); el.innerHTML = "";
+    op.forEach(([k, nome, cor]) => {
+      const b = document.createElement("button");
+      b.className = "chip"; b.type = "button"; b.setAttribute("aria-pressed", k === filtro);
+      b.innerHTML = (cor ? '<span class="ponto" style="background:' + cor + '"></span>' : "") + esc(nome);
+      b.onclick = () => { filtro = k; chips(); lista(); };
+      el.appendChild(b);
+    });
+  }
+
+  function blocoVagas(s) {
+    const livres = s.vagasLivres, pct = s.lotacao ? (s.lotacao - livres) / s.lotacao * 100 : 100;
+    const cls = livres === 0 ? "zero" : livres <= 3 ? "poucas" : "";
+    const cor = livres === 0 ? "var(--erro)" : livres <= 3 ? "var(--alerta)" : P[s.produto].cor;
+    return '<div class="vagas"><div class="linha"><span class="num ' + cls + '">' +
+      (livres === 0 ? "Esgotado" : plural(livres, "vaga livre", "vagas livres")) +
+      '</span><span class="barco">de ' + s.lotacao + " no barco</span></div>" +
+      '<div class="barra"><span style="width:' + pct + "%;background:" + cor + '"></span></div></div>';
+  }
+
+  function blocoMinhas(s) {
+    const m = s.minhasReservas || [];
+    if (!m.length) return "";
+    const total = m.reduce((n, r) => n + r.qtd, 0);
+    return '<div class="minhas"><p>Suas pré-reservas: ' + plural(total, "vaga", "vagas") + "</p><ul>" +
+      m.map(r => "<li>" + r.clientes.map(esc).join(", ") + ' <span class="status ' + esc(r.status) + '">' + esc(r.status) + "</span></li>").join("") +
+      "</ul></div>";
+  }
+
+  function lista() {
+    const el = $("lista");
+    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    const vis = saidas
+      .filter(s => P[s.produto] && d(s.fim) >= hoje)
+      .filter(s => filtro === "todos" || (filtro === "minhas" ? (s.minhasReservas || []).length : s.produto === filtro));
+    if (!vis.length) { el.innerHTML = '<p class="vazio">Nenhuma saída aberta aqui no momento.</p>'; return; }
+    let html = "", mesAtual = "";
+    vis.forEach(s => {
+      const i = d(s.inicio), f = d(s.fim), prod = P[s.produto];
+      const chave = MES[i.getMonth()] + " " + i.getFullYear();
+      if (chave !== mesAtual) { html += '<h2 class="mes">' + chave + "</h2>"; mesAtual = chave; }
+      html +=
+        '<article class="card' + (s.vagasLivres === 0 ? " esgotado" : "") + '">' +
+          '<div class="data" style="background:' + prod.cor + '">' +
+            '<span class="dia">' + String(i.getDate()).padStart(2, "0") + '</span><span class="semana">' + SEM[i.getDay()] + "</span>" +
+            (noites(s) ? '<span class="ate">até ' + dm(f) + "</span>" : "") +
+          "</div>" +
+          '<div class="corpo">' +
+            '<div class="topo"><span class="tag" style="color:' + prod.cor + '">' + esc(prod.nome) + '</span><span class="barco">⛵ ' + esc(s.barco) + "</span></div>" +
+            '<div class="titulo">' + esc(s.titulo) + "</div>" +
+            '<p class="resumo">' + esc(prod.resumo) + "</p>" +
+            '<div class="info"><span><b>Duração:</b> ' + duracao(s) + "</span>" +
+              (C.mostrarValor ? "<span><b>Valor:</b> " + esc(s.valor || "consultar") + "</span>" : "") + "</div>" +
+            blocoVagas(s) + blocoMinhas(s) +
+            '<div class="acoes">' +
+              '<button class="btn btn-res" type="button" data-reservar="' + esc(s.id) + '"' + (s.vagasLivres === 0 ? " disabled" : "") + ">Pré-reservar vagas</button>" +
+              '<button class="btn btn-sec" type="button" data-copiar="' + esc(s.id) + '">Copiar texto p/ divulgar</button>' +
+            "</div>" +
+          "</div>" +
+        "</article>";
+    });
+    el.innerHTML = html;
+    el.querySelectorAll("[data-reservar]").forEach(b => b.onclick = () => abrir(b.dataset.reservar));
+    el.querySelectorAll("[data-copiar]").forEach(b => b.onclick = () => copiar(b.dataset.copiar));
+  }
+
+  function copiar(id) {
+    const s = saidas.find(x => x.id === id);
+    let t = "🌊 *" + s.titulo + "*\n📅 " + quando(s) + " (" + duracao(s) + ")\n" + P[s.produto].resumo +
+      "\n🎟️ " + (s.vagasLivres ? "Últimas " + plural(s.vagasLivres, "vaga", "vagas") : "Esgotado");
+    if (C.mostrarValor) t += "\n💰 Valor: " + (s.valor || "consultar");
+    navigator.clipboard.writeText(t).then(() => toast("Texto copiado — é só colar no WhatsApp"), () => toast("Não deu para copiar"));
+  }
+
+  /* ---------- modal de pré-reserva ---------- */
+  function linhaCliente(valor) {
+    const div = document.createElement("div");
+    div.className = "cliente";
+    div.innerHTML = '<span class="n"></span><input type="text" autocomplete="off" maxlength="80" placeholder="Nome completo do cliente">' +
+      '<button type="button" aria-label="Remover cliente">×</button>';
+    div.querySelector("input").value = valor || "";
+    div.querySelector("input").oninput = resumoModal;
+    div.querySelector("button").onclick = () => { if ($("clientes").children.length > 1) { div.remove(); resumoModal(); } };
+    $("clientes").appendChild(div);
+    resumoModal();
+    return div.querySelector("input");
+  }
+
+  function nomes() { return [...$("clientes").querySelectorAll("input")].map(i => i.value.trim()).filter(Boolean); }
+
+  function resumoModal() {
+    const linhas = $("clientes").children;
+    [...linhas].forEach((l, k) => { l.querySelector(".n").textContent = (k + 1) + "."; l.querySelector("button").style.visibility = linhas.length > 1 ? "visible" : "hidden"; });
+    $("add").disabled = linhas.length >= atual.vagasLivres;
+    $("add").textContent = linhas.length >= atual.vagasLivres ? "Sem mais vagas nesta saída" : "+ Adicionar cliente";
+    const n = nomes().length;
+    $("m-resumo").textContent = n ? "Você vai segurar " + plural(n, "vaga", "vagas") + " de " + atual.vagasLivres + " livres." : "";
+  }
+
+  function abrir(id) {
+    atual = saidas.find(x => x.id === id);
+    $("m-titulo").textContent = atual.titulo;
+    $("m-sub").textContent = quando(atual) + " · ⛵ " + atual.barco + " · " + plural(atual.vagasLivres, "vaga livre", "vagas livres");
+    $("m-limite").textContent = "(um por vaga, até " + atual.vagasLivres + ")";
+    $("clientes").innerHTML = ""; $("contato").value = ""; $("obs").value = ""; $("m-erro").textContent = "";
+    $("enviar").disabled = false; $("enviar").textContent = "Enviar pré-reserva";
+    $("modal").showModal();
+    linhaCliente("").focus();
+  }
+
+  $("add").onclick = () => linhaCliente("").focus();
+  $("cancelar").onclick = () => $("modal").close();
+  $("form").onsubmit = async ev => {
+    ev.preventDefault();
+    const clientes = nomes(), contato = $("contato").value.trim();
+    if (!clientes.length) { $("m-erro").textContent = "Escreva o nome de pelo menos um cliente."; return; }
+    if (clientes.length > atual.vagasLivres) { $("m-erro").textContent = "Só há " + atual.vagasLivres + " vaga(s) livres."; return; }
+    if (contato.replace(/\D/g, "").length < 10) { $("m-erro").textContent = "Informe um telefone com DDD."; $("contato").focus(); return; }
+    $("enviar").disabled = true; $("enviar").textContent = "Enviando…"; $("m-erro").textContent = "";
+    try {
+      await enviarReserva({ saidaId: atual.id, clientes, contato, obs: $("obs").value.trim() });
+      $("modal").close();
+      toast("Pré-reserva enviada: " + plural(clientes.length, "vaga", "vagas") + ". A Scuba vai confirmar.");
+      await atualizar();
+    } catch (e) {
+      $("m-erro").textContent = e.message;
+      $("enviar").disabled = false; $("enviar").textContent = "Enviar pré-reserva";
+      atualizar(); // vagas podem ter mudado
+    }
+  };
+
+  let t;
+  function toast(msg) { const el = $("toast"); el.textContent = msg; el.classList.add("on"); clearTimeout(t); t = setTimeout(() => el.classList.remove("on"), 3200); }
+
+  async function atualizar() {
+    try { await carregar(); cabecalho(); chips(); lista(); }
+    catch (e) { $("filtros").style.display = "none"; $("lista").innerHTML = '<p class="aviso-tela erro">' + esc(e.message) + "</p>"; }
+  }
+
+  atualizar();
+  if (!DEMO) setInterval(() => { if (!$("modal").open) atualizar(); }, 60000);
+})();
+</script>
+</body>
+</html>
