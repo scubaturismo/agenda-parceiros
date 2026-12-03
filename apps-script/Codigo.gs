@@ -13,6 +13,8 @@
  */
 
 const CONFIG = {
+  // Planilha "Reservas Scuba" no Google Drive (o ID está no endereço dela).
+  PLANILHA_ID: '1UJZ_syteXx7ZYz8kM2kusmlEaXRr4Z8GaT_NkmaOfr0',
   CALENDARIO: 'scuba.caravelas@gmail.com',
   MESES_A_FRENTE: 6,
   BARCOS: { 'Terra Matter': 10, 'Nega do Leite': 20 },
@@ -151,7 +153,7 @@ function avisar_(parceiro, saida, clientes, contato, obs) {
 /* ---------- Utilitários ---------- */
 
 function aba_(nome, cabecalho) {
-  const pl = SpreadsheetApp.getActiveSpreadsheet();
+  const pl = SpreadsheetApp.openById(CONFIG.PLANILHA_ID);
   let a = pl.getSheetByName(nome);
   if (!a) {
     a = pl.insertSheet(nome);
