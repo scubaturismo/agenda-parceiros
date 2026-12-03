@@ -90,6 +90,13 @@
   .erro-form { color: var(--erro); font-size: 14px; margin: 10px 0 0; min-height: 1em; }
   .rodape-form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
+  /* Tela de entrada */
+  .entrada { background: var(--branco); border-radius: 16px; padding: 24px 22px; box-shadow: 0 6px 24px rgba(6,58,82,.12); max-width: 460px; margin: 0 auto; }
+  .entrada h2 { margin: 0 0 4px; font-size: 21px; }
+  .entrada p { margin: 0 0 6px; color: var(--suave); font-size: 15px; }
+  .entrada .btn { width: 100%; justify-content: center; margin-top: 18px; padding: 11px 14px; font-size: 15px; }
+  .trocar { background: none; border: 0; color: inherit; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 0; opacity: .9; }
+
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--texto); color: var(--branco); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: .2s; pointer-events: none; z-index: 10; max-width: calc(100vw - 32px); }
   .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
   @media (max-width: 480px) { .card { grid-template-columns: 68px 1fr; } .data .dia { font-size: 24px; } }
@@ -107,8 +114,18 @@
 
 <main>
   <div class="wrap">
-    <div class="filtros" id="filtros" role="group" aria-label="Filtrar saídas"></div>
-    <div id="lista"><p class="aviso-tela">Carregando agenda…</p></div>
+    <form class="entrada" id="entrada" hidden novalidate>
+      <h2>Quem está acessando?</h2>
+      <p>Informe seu nome para ver a agenda e fazer pré-reservas. Ele aparece em cada reserva que você enviar.</p>
+      <label for="e-nome">Seu nome</label>
+      <input id="e-nome" type="text" autocomplete="name" maxlength="60" placeholder="Ex.: Ana Souza" required>
+      <label for="e-empresa">Agência / empresa <small>(opcional)</small></label>
+      <input id="e-empresa" type="text" autocomplete="organization" maxlength="40" placeholder="Ex.: Pousada Mar Azul">
+      <p class="erro-form" id="e-erro" role="alert"></p>
+      <button class="btn btn-res" type="submit">Entrar na agenda</button>
+    </form>
+    <div class="filtros" id="filtros" role="group" aria-label="Filtrar saídas" hidden></div>
+    <div id="lista" hidden><p class="aviso-tela">Carregando agenda…</p></div>
   </div>
 </main>
 
@@ -142,7 +159,8 @@
   const C = window.CONFIG, P = C.produtos;
   const SEM = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
   const MES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
-  const codigo = new URLSearchParams(location.search).get("p") || "";
+  const NOME_KEY = "scuba-parceiro-nome";
+  let quem = localStorage.getItem(NOME_KEY) || "";
   const DEMO = !C.apiUrl;
   const $ = id => document.getElementById(id);
 
@@ -163,7 +181,7 @@
 
   async function carregar() {
     if (DEMO) {
-      parceiro = C.demoParceiros[codigo] || C.demoParceiros.demo;
+      parceiro = quem;
       const res = demoReservas();
       saidas = window.SAIDAS_DEMO.map(s => {
         const daSaida = res.filter(r => r.id === s.id && r.status !== "cancelada");
@@ -176,8 +194,7 @@
       atualizadoEm = new Date();
       return;
     }
-    if (!codigo) throw new Error("Este endereço precisa do seu link de parceiro. Peça o link à Scuba.");
-    const r = await fetch(C.apiUrl + "?p=" + encodeURIComponent(codigo));
+    const r = await fetch(C.apiUrl + "?nome=" + encodeURIComponent(quem));
     const j = await r.json();
     if (!j.ok) throw new Error(j.erro || "Não foi possível carregar a agenda.");
     parceiro = j.parceiro; saidas = j.saidas; atualizadoEm = new Date(j.atualizadoEm);
@@ -192,7 +209,7 @@
       localStorage.setItem(DEMO_KEY, JSON.stringify(res));
       return;
     }
-    const r = await fetch(C.apiUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ p: codigo }, dados)) });
+    const r = await fetch(C.apiUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ nome: quem }, dados)) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.erro || "Não foi possível enviar a pré-reserva.");
   }
@@ -200,8 +217,9 @@
   /* ---------- tela ---------- */
   function cabecalho() {
     $("meta").innerHTML =
-      "<span>Parceiro: <b>" + esc(parceiro) + "</b></span>" +
+      "<span>Acessando como <b>" + esc(parceiro) + '</b> · <button type="button" class="trocar" id="trocar">trocar</button></span>' +
       "<span>Atualizado às " + atualizadoEm.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + "</span>";
+    $("trocar").onclick = sair;
     if (DEMO && !$("aviso-demo")) {
       const a = document.createElement("div");
       a.className = "demo"; a.id = "aviso-demo";
@@ -358,8 +376,37 @@
     catch (e) { $("filtros").style.display = "none"; $("lista").innerHTML = '<p class="aviso-tela erro">' + esc(e.message) + "</p>"; }
   }
 
-  atualizar();
-  if (!DEMO) setInterval(() => { if (!$("modal").open) atualizar(); }, 60000);
+  /* ---------- entrada: quem está acessando ---------- */
+  function mostrarEntrada() {
+    $("entrada").hidden = false; $("filtros").hidden = true; $("lista").hidden = true; $("meta").innerHTML = "";
+    $("e-nome").focus();
+  }
+
+  function entrarNaAgenda() {
+    $("entrada").hidden = true; $("filtros").hidden = false; $("lista").hidden = false;
+    $("filtros").style.display = "";
+    $("lista").innerHTML = '<p class="aviso-tela">Carregando agenda…</p>';
+    atualizar();
+  }
+
+  function sair() {
+    localStorage.removeItem(NOME_KEY); quem = ""; filtro = "todos";
+    $("e-nome").value = ""; $("e-empresa").value = ""; $("e-erro").textContent = "";
+    mostrarEntrada();
+  }
+
+  $("entrada").onsubmit = ev => {
+    ev.preventDefault();
+    const nome = $("e-nome").value.replace(/\s+/g, " ").trim();
+    const empresa = $("e-empresa").value.replace(/\s+/g, " ").trim();
+    if (nome.length < 2) { $("e-erro").textContent = "Escreva seu nome."; $("e-nome").focus(); return; }
+    quem = empresa ? nome + " (" + empresa + ")" : nome;
+    localStorage.setItem(NOME_KEY, quem);
+    entrarNaAgenda();
+  };
+
+  if (quem) entrarNaAgenda(); else mostrarEntrada();
+  if (!DEMO) setInterval(() => { if (quem && !$("modal").open) atualizar(); }, 60000);
 })();
 </script>
 </body>

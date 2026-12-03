@@ -32,7 +32,6 @@ const CONFIG = {
   IGNORAR: ['manutencao', 'pesca sub', 'yemanja', 'reuniao', 'fechado', 'privado'],
 };
 
-const ABA_PARCEIROS = 'Parceiros'; // colunas: Código | Nome | Ativo (SIM/NÃO)
 const ABA_RESERVAS = 'Reservas';
 const CAB_RESERVAS = ['Criada em', 'ID saída', 'Data', 'Saída', 'Barco', 'Parceiro', 'Qtd', 'Clientes', 'Contato', 'Observação', 'Status'];
 const STATUS_LIVRES = ['cancelada', 'cancelado', 'recusada'];
@@ -41,7 +40,7 @@ const STATUS_LIVRES = ['cancelada', 'cancelado', 'recusada'];
 
 function doGet(e) {
   try {
-    const parceiro = parceiroPorCodigo_(e.parameter.p);
+    const parceiro = parceiro_(e.parameter.nome);
     return json_({ ok: true, parceiro: parceiro.nome, atualizadoEm: new Date().toISOString(), saidas: saidas_(parceiro) });
   } catch (err) {
     return json_({ ok: false, erro: err.message });
@@ -52,7 +51,7 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     const d = JSON.parse(e.postData.contents);
-    const parceiro = parceiroPorCodigo_(d.p);
+    const parceiro = parceiro_(d.nome);
     const clientes = (d.clientes || []).map(c => String(c).trim()).filter(Boolean).slice(0, 30);
     if (!clientes.length) throw new Error('Informe o nome de pelo menos um cliente.');
     const contato = String(d.contato || '').trim().slice(0, 80);
@@ -115,7 +114,7 @@ function saidas_(parceiro) {
       vagasLivres: Math.max(0, lotacao - ocupadasScuba - reservadas),
       valor: campo_(desc, 'valor'),
       minhasReservas: daSaida
-        .filter(r => r.parceiro === parceiro.nome)
+        .filter(r => chaveNome_(r.parceiro) === parceiro.chave)
         .map(r => ({ qtd: r.qtd, clientes: r.clientes, status: r.status, criadaEm: r.criadaEm })),
     };
   }).filter(Boolean).sort((a, b) => a.inicio.localeCompare(b.inicio));
@@ -133,11 +132,16 @@ function reservas_() {
   }));
 }
 
-function parceiroPorCodigo_(codigo) {
-  const linhas = aba_(ABA_PARCEIROS, ['Código', 'Nome', 'Ativo']).getDataRange().getValues().slice(1);
-  const l = linhas.find(r => String(r[0]).trim() && String(r[0]).trim() === String(codigo || '').trim());
-  if (!l || String(l[2]).trim().toUpperCase() === 'NÃO') throw new Error('Link de parceiro inválido. Fale com a Scuba.');
-  return { codigo: String(l[0]).trim(), nome: String(l[1]).trim() };
+/** Parceiro = nome informado na tela de entrada do site (ex.: "Ana (Agência Mar Azul)"). */
+function parceiro_(nome) {
+  const limpo = String(nome || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+  if (limpo.length < 2) throw new Error('Informe seu nome para acessar a agenda.');
+  return { nome: limpo, chave: chaveNome_(limpo) };
+}
+
+/** Compara nomes sem diferenciar maiúsculas, acentos e espaços extras. */
+function chaveNome_(s) {
+  return semAcento_(String(s).replace(/\s+/g, ' ').trim());
 }
 
 function avisar_(parceiro, saida, clientes, contato, obs) {
@@ -171,7 +175,7 @@ function campo_(texto, nome) {
 }
 
 function semAcento_(s) {
-  return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
 function json_(obj) {
@@ -181,7 +185,5 @@ function json_(obj) {
 /** Rode uma vez pelo editor para criar as abas e autorizar o acesso à agenda. */
 function configurar() {
   aba_(ABA_RESERVAS, CAB_RESERVAS);
-  const p = aba_(ABA_PARCEIROS, ['Código', 'Nome', 'Ativo']);
-  if (p.getLastRow() < 2) p.appendRow([Utilities.getUuid().slice(0, 8), 'Parceiro Exemplo', 'SIM']);
-  Logger.log(saidas_({ nome: '' }).length + ' saídas abertas encontradas na agenda.');
+  Logger.log(saidas_(parceiro_('teste')).length + ' saídas abertas encontradas na agenda.');
 }

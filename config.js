@@ -13,8 +13,5 @@ window.CONFIG = {
     imd:      { nome: "Expedição Tartaruga · IMD", cor: "#2f7d32", resumo: "Expedição de vários dias em Abrolhos com o IMD." },
     tamar:    { nome: "Tartaruga · Centro Tamar",  cor: "#5b8c2a", resumo: "Bate-volta para conhecer o trabalho com tartarugas, com o Centro Tamar." },
     coral:    { nome: "Coral Cidadã",              cor: "#c2477a", resumo: "Saída de ciência cidadã nos recifes do Parcel das Paredes." }
-  },
-
-  // Só para o modo demonstração: código do link (?p=...) → nome do parceiro.
-  demoParceiros: { demo: "Parceiro Demonstração", agencia1: "Agência Exemplo" }
+  }
 };
