@@ -52,7 +52,11 @@ Ocupadas: 8
 Valor: R$ 850
 ```
 
-- `Barco`: `Terra Matter` (10 vagas) ou `Nega do Leite` (20 vagas). Sem essa linha, vale Terra Matter.
+- `Barco`: `Terra Matter` ou `Nega do Leite`. Sem essa linha, vale Terra Matter.
+  - Terra Matter: **10 vagas no pernoite** (limite de camas) e **15 no bate-volta** (saída que começa e termina no mesmo dia).
+  - Nega do Leite: 20 vagas.
+  - Saídas de pesquisa (*Tamar* e *Coral Cidadã*): sempre 10 vagas, inclusive no bate-volta, por causa dos pesquisadores a bordo.
+- `Lotação`: opcional, troca o número de vagas só daquela saída (ex.: `Lotação: 12`).
 - `Ocupadas`: vagas que a própria Scuba já vendeu. São descontadas das vagas livres.
 - O título define o produto pelas palavras: *Abrolhos, Parcel, Canoa, IMD, Tamar/Tartaruga, Coral Cidadã*.
 - Eventos com *Manutenção, Pesca Sub, Yemanjá, Reunião, Fechado* ou *Privado* no título **não aparecem**.

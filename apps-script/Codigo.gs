@@ -9,6 +9,7 @@
  * Na descrição de cada evento da agenda, linhas opcionais:
  *   Barco: Terra Matter        (sem essa linha, usa BARCO_PADRAO)
  *   Ocupadas: 8                (vagas já vendidas pela própria Scuba)
+ *   Lotação: 12                (só se quiser fugir do padrão do barco nesta saída)
  *   Valor: R$ 850
  */
 
@@ -17,8 +18,14 @@ const CONFIG = {
   PLANILHA_ID: '1UJZ_syteXx7ZYz8kM2kusmlEaXRr4Z8GaT_NkmaOfr0',
   CALENDARIO: 'scuba.caravelas@gmail.com',
   MESES_A_FRENTE: 6,
-  BARCOS: { 'Terra Matter': 10, 'Nega do Leite': 20 },
+  // Vagas de turistas por barco. Pernoite = limite de camas; bate-volta (mesmo dia) leva mais.
+  BARCOS: {
+    'Terra Matter': { pernoite: 10, bateVolta: 15 },
+    'Nega do Leite': { pernoite: 20, bateVolta: 20 },
+  },
   BARCO_PADRAO: 'Terra Matter',
+  // Saídas de pesquisa levam pesquisadores a bordo: lotação fixa, mesmo no bate-volta.
+  LOTACAO_PRODUTO: { tamar: 10, coral: 10 },
   EMAIL_AVISO: 'scuba.caravelas@gmail.com', // recebe um e-mail a cada pré-reserva ('' para desligar)
   // Ordem importa: o primeiro que bater vence.
   PRODUTOS: [
@@ -96,16 +103,20 @@ function saidas_(parceiro) {
 
     const desc = ev.getDescription() || '';
     const barco = campo_(desc, 'barco') || CONFIG.BARCO_PADRAO;
-    const lotacao = CONFIG.BARCOS[barco] || CONFIG.BARCOS[CONFIG.BARCO_PADRAO];
     const ocupadasScuba = parseInt(campo_(desc, 'ocupadas'), 10) || 0;
     const fim = ev.isAllDayEvent() ? new Date(ev.getAllDayEndDate().getTime() - 864e5) : ev.getEndTime();
+    const inicioDia = dia(ev.isAllDayEvent() ? ev.getAllDayStartDate() : ev.getStartTime());
+    const vagasBarco = CONFIG.BARCOS[barco] || CONFIG.BARCOS[CONFIG.BARCO_PADRAO];
+    const lotacao = parseInt(campo_(desc, 'lota[cç][aã]o'), 10) ||
+      CONFIG.LOTACAO_PRODUTO[produto] ||
+      (inicioDia === dia(fim) ? vagasBarco.bateVolta : vagasBarco.pernoite);
     const id = ev.getId() + '@' + dia(ev.getStartTime());
 
     const daSaida = reservas.filter(r => r.id === id && !STATUS_LIVRES.includes(r.status));
     const reservadas = daSaida.reduce((n, r) => n + r.qtd, 0);
     return {
       id,
-      inicio: dia(ev.isAllDayEvent() ? ev.getAllDayStartDate() : ev.getStartTime()),
+      inicio: inicioDia,
       fim: dia(fim),
       produto,
       titulo,
