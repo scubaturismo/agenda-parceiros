@@ -97,6 +97,17 @@
   .entrada .btn { width: 100%; justify-content: center; margin-top: 18px; padding: 11px 14px; font-size: 15px; }
   .trocar { background: none; border: 0; color: inherit; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 0; opacity: .9; }
 
+  /* Ficha do passeio */
+  #ficha { width: min(600px, calc(100vw - 24px)); }
+  #ficha .modal-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .fechar { background: none; border: 0; color: inherit; font-size: 26px; line-height: 1; cursor: pointer; padding: 0 2px; opacity: .85; }
+  .ficha-corpo { padding: 6px 20px 20px; overflow-y: auto; max-height: calc(100vh - 140px); }
+  .ficha-corpo h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--suave); margin: 18px 0 6px; }
+  .ficha-corpo p { margin: 0; font-size: 15px; }
+  .ficha-corpo ul { margin: 0; padding-left: 20px; font-size: 15px; }
+  .ficha-corpo li { margin-bottom: 4px; }
+  .ficha-corpo .avisos li { color: #7a5200; }
+  .ficha-corpo .contato { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--linha); font-size: 14px; color: var(--suave); }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--texto); color: var(--branco); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: .2s; pointer-events: none; z-index: 10; max-width: calc(100vw - 32px); }
   .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
   @media (max-width: 480px) { .card { grid-template-columns: 68px 1fr; } .data .dia { font-size: 24px; } }
@@ -148,6 +159,11 @@
       <button type="submit" class="btn btn-res" id="enviar">Enviar pré-reserva</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="ficha" aria-labelledby="f-titulo">
+  <div class="modal-cab"><div><h3 id="f-titulo"></h3><p id="f-sub"></p></div><button type="button" class="fechar" id="f-fechar" aria-label="Fechar">×</button></div>
+  <div class="ficha-corpo" id="f-corpo"></div>
 </dialog>
 
 <div class="toast" id="toast" role="status"></div>
@@ -293,6 +309,7 @@
             blocoVagas(s) + blocoMinhas(s) +
             '<div class="acoes">' +
               '<button class="btn btn-res" type="button" data-reservar="' + esc(s.id) + '"' + (s.vagasLivres === 0 ? " disabled" : "") + ">Pré-reservar vagas</button>" +
+              (prod.ficha ? '<button class="btn btn-sec" type="button" data-ficha="' + esc(s.produto) + '">Sobre o passeio</button>' : "") +
               '<button class="btn btn-sec" type="button" data-copiar="' + esc(s.id) + '">Copiar texto p/ divulgar</button>' +
             "</div>" +
           "</div>" +
@@ -301,13 +318,38 @@
     el.innerHTML = html;
     el.querySelectorAll("[data-reservar]").forEach(b => b.onclick = () => abrir(b.dataset.reservar));
     el.querySelectorAll("[data-copiar]").forEach(b => b.onclick = () => copiar(b.dataset.copiar));
+    el.querySelectorAll("[data-ficha]").forEach(b => b.onclick = () => abrirFicha(b.dataset.ficha));
   }
+
+  /* ---------- ficha do passeio ---------- */
+  function abrirFicha(k) {
+    const prod = P[k], f = prod.ficha || {};
+    const secao = (titulo, itens, cls) => itens && itens.length
+      ? "<h4>" + titulo + "</h4><ul" + (cls ? ' class="' + cls + '"' : "") + ">" + itens.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "";
+    $("f-titulo").textContent = prod.nome;
+    $("f-sub").textContent = prod.resumo;
+    document.querySelector("#ficha .modal-cab").style.background = prod.cor;
+    $("f-corpo").innerHTML =
+      (f.sobre ? "<h4>O passeio</h4><p>" + esc(f.sobre) + "</p>" : "") +
+      (f.embarque ? "<h4>Embarque e duração</h4><p>" + esc(f.embarque) + "</p>" : "") +
+      secao("Valores", f.valores) +
+      secao("Está incluso", f.inclui) +
+      secao("Opcionais", f.opcionais) +
+      secao("O que levar", f.levar) +
+      secao("Atenção", f.avisos, "avisos") +
+      (C.contato ? '<p class="contato">' + esc(C.contato) + "</p>" : "");
+    $("ficha").showModal();
+  }
+  $("f-fechar").onclick = () => $("ficha").close();
+  $("ficha").addEventListener("click", ev => { if (ev.target === $("ficha")) $("ficha").close(); });
 
   function copiar(id) {
     const s = saidas.find(x => x.id === id);
     let t = "🌊 *" + s.titulo + "*\n📅 " + quando(s) + " (" + duracao(s) + ")\n" + P[s.produto].resumo +
       "\n🎟️ " + (s.vagasLivres ? "Últimas " + plural(s.vagasLivres, "vaga", "vagas") : "Esgotado");
     if (C.mostrarValor) t += "\n💰 Valor: " + (s.valor || "consultar");
+    const inc = (P[s.produto].ficha || {}).inclui;
+    if (inc && inc.length) t += "\n✅ Inclui: " + inc.join("; ");
     navigator.clipboard.writeText(t).then(() => toast("Texto copiado — é só colar no WhatsApp"), () => toast("Não deu para copiar"));
   }
 
@@ -406,7 +448,7 @@
   };
 
   if (quem) entrarNaAgenda(); else mostrarEntrada();
-  if (!DEMO) setInterval(() => { if (quem && !$("modal").open) atualizar(); }, 60000);
+  if (!DEMO) setInterval(() => { if (quem && !$("modal").open && !$("ficha").open) atualizar(); }, 60000);
 })();
 </script>
 </body>
