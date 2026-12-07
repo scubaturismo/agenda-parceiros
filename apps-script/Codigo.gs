@@ -20,7 +20,7 @@ const CONFIG = {
   MESES_A_FRENTE: 6,
   // Vagas de turistas por barco. Pernoite = limite de camas; bate-volta (mesmo dia) leva mais.
   BARCOS: {
-    'Terra Matter': { pernoite: 10, bateVolta: 15 },
+    'Terra Matter': { pernoite: 10, bateVolta: 17 },
     'Nega do Leite': { pernoite: 20, bateVolta: 20 },
   },
   BARCO_PADRAO: 'Terra Matter',
@@ -32,7 +32,7 @@ const CONFIG = {
     ['canoa', ['canoa']],
     ['imd', ['imd', 'expedicao']],
     ['tamar', ['tamar', 'tartaruga']],
-    ['coral', ['coral cidada']],
+    ['coral', ['coral cidada', 'ciencia cidada']],
     ['abrolhos', ['abrolhos']],
     ['parcel', ['parcel']],
   ],

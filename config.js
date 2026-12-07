@@ -111,7 +111,7 @@ window.CONFIG = {
       }
     },
     coral: {
-      nome: "Coral Cidadã", cor: "#c2477a",
+      nome: "Projeto Coral Ciência Cidadã", cor: "#c2477a",
       resumo: "Saída de ciência cidadã nos recifes do Parcel das Paredes.",
       ficha: {
         sobre: "Turismo científico no Recife da Pedra Grande, no Parcel das Paredes, com a equipe de pesquisa da Scuba. O cliente acompanha o monitoramento das colônias de coral, conhece o coral-cérebro (que só existe no Brasil) e o coral-de-fogo, faz o próprio registro do ponto fotográfico e mergulho livre nas piscinas naturais.",
