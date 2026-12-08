@@ -1,15 +1,6 @@
 {
   "saidas": [
     {
-      "inicio": "2026-12-15",
-      "fim": "2026-12-16",
-      "produto": "coral",
-      "titulo": "Pernoite · Parcel das Paredes · Coral Cidadã",
-      "barco": "Terra Matter",
-      "lotacao": 10,
-      "vagasLivres": 10
-    },
-    {
       "inicio": "2026-12-27",
       "fim": "2026-12-27",
       "produto": "tamar",
