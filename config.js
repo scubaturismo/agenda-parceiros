@@ -64,6 +64,7 @@ window.CONFIG = {
         embarque: "Saída de Caravelas (BA) direto para Abrolhos. 3 dias e 2 noites a bordo (29 a 31/01); saídas com 3 noites sob consulta.",
         valores: [
           "R$ 3.639,90 por pessoa",
+          "À vista (Pix ou dinheiro): R$ 3.275,91, com 10% de desconto",
           "3x de R$ 1.213,30 sem juros no cartão · de 4x a 12x com a taxa do cartão"
         ],
         inclui: [
