@@ -71,8 +71,8 @@ function doPost(e) {
       throw new Error('Só restam ' + saida.vagasLivres + ' vaga(s) nesta saída.');
     }
     aba_(ABA_RESERVAS, CAB_RESERVAS).appendRow([
-      new Date(), saida.id, saida.inicio, saida.titulo, saida.barco, parceiro.nome,
-      clientes.length, clientes.join('\n'), contato, String(d.obs || '').trim().slice(0, 300), 'pendente',
+      new Date(), saida.id, saida.inicio, saida.titulo, saida.barco, texto_(parceiro.nome),
+      clientes.length, texto_(clientes.join('\n')), texto_(contato), texto_(String(d.obs || '').trim().slice(0, 300)), 'pendente',
     ]);
     SpreadsheetApp.flush();
     avisar_(parceiro, saida, clientes, contato, d.obs);
@@ -177,6 +177,12 @@ function aba_(nome, cabecalho) {
     a.getRange(1, 1, 1, cabecalho.length).setFontWeight('bold');
   }
   return a;
+}
+
+/** Grava como texto puro: sem isso, um telefone como "+55 73..." vira fórmula e aparece #ERROR!. */
+function texto_(s) {
+  s = String(s);
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
 }
 
 function campo_(texto, nome) {
