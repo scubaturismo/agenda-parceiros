@@ -60,16 +60,22 @@ window.CONFIG = {
       nome: "Canoa Havaiana", cor: "#d9822b",
       resumo: "Pernoite em Abrolhos com remada de canoa havaiana.",
       ficha: {
-        sobre: "Remadas de canoa havaiana com instrutor em mar aberto no Parque Nacional Marinho dos Abrolhos, com mergulho livre, caiaque e desembarque nas ilhas para a trilha, dormindo a bordo.",
-        embarque: "Saída de Caravelas (BA). 3 dias e 2 noites a bordo; saídas com 3 noites sob consulta.",
-        valores: ["Valor sob consulta com a Scuba"],
+        sobre: "Remadas de canoa havaiana com instrutor em mar aberto no Parque Nacional Marinho dos Abrolhos, dormindo a bordo. A saída é só em Abrolhos: chegada no primeiro dia e os outros dias no arquipélago.",
+        embarque: "Saída de Caravelas (BA) direto para Abrolhos. 3 dias e 2 noites a bordo (29 a 31/01); saídas com 3 noites sob consulta.",
+        valores: [
+          "R$ 3.639,90 por pessoa",
+          "3x de R$ 1.213,30 sem juros no cartão · de 4x a 12x com a taxa do cartão"
+        ],
         inclui: [
           "Canoa havaiana e instrutor",
           "Ingresso do Parque Nacional Marinho dos Abrolhos",
-          "Todas as refeições e bebidas não alcoólicas",
-          "Roupa de cama e toalha",
-          "Kit de mergulho livre e caiaque"
+          "Café da manhã, almoço, lanche da tarde e frutas",
+          "Água mineral, suco e refrigerante",
+          "Wi-Fi disponível",
+          "Máscara de snorkel e nadadeira",
+          "Roupa de cama e toalha"
         ],
+        opcionais: ["Pacote opcional: mergulho com cilindro, imagens GoPro e imagens de drone"],
         avisos: ["Só 10 vagas.", "Também há remada na Barra de Caravelas para grupos de até 10 pessoas, com data e valor sob consulta."]
       }
     },
@@ -90,7 +96,7 @@ window.CONFIG = {
           "Mergulho livre (snorkel) e desembarque em ilha",
           "Seguro"
         ],
-        opcionais: ["Batismo de mergulho e foto subaquática, pagos à parte"],
+        opcionais: ["Pacote opcional: mergulho com cilindro, imagens GoPro e imagens de drone"],
         avisos: [
           "O cliente observa e aprende: quem manuseia os animais é só a equipe de pesquisa licenciada.",
           "Só 10 vagas. A saída é confirmada com 10 participantes. Vendas até 15/01."
@@ -102,7 +108,7 @@ window.CONFIG = {
       resumo: "Bate-volta para conhecer o trabalho com tartarugas, com o Centro Tamar.",
       ficha: {
         sobre: "Bate-volta para conhecer de perto o trabalho com tartarugas marinhas, em parceria com o Centro TAMAR.",
-        valores: ["Valor sob consulta com a Scuba"],
+        valores: ["Bate-volta: R$ 400 por pessoa"],
         avisos: [
           "Local e horário de embarque e o que está incluso: em definição. Consulte a Scuba antes de vender.",
           "Não divulgue em redes sociais ainda: o texto de divulgação está aguardando aprovação do Centro TAMAR.",
@@ -116,7 +122,7 @@ window.CONFIG = {
       ficha: {
         sobre: "Turismo científico no Recife da Pedra Grande, no Parcel das Paredes, com a equipe de pesquisa da Scuba. O cliente acompanha o monitoramento das colônias de coral, conhece o coral-cérebro (que só existe no Brasil) e o coral-de-fogo, faz o próprio registro do ponto fotográfico e mergulho livre nas piscinas naturais.",
         embarque: "Saída de Caravelas (BA). Há datas em bate-volta e em pernoite a bordo.",
-        valores: ["Valor sob consulta com a Scuba"],
+        valores: ["Bate-volta: R$ 400 por pessoa", "Pernoite: valor sob consulta com a Scuba"],
         avisos: [
           "Os corais de Abrolhos sofrem com as ondas de calor no mar; acompanhar os corais mês a mês ajuda a entender quais resistem.",
           "Saída de pesquisa: 10 vagas, inclusive no bate-volta."
