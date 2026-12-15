@@ -25,7 +25,7 @@ jobs:
         run: |
           set -euo pipefail
           API=$(grep -o 'https://script.google.com/macros/s/[^"]*/exec' config.js | head -n1)
-          curl -fsSL --max-time 60 "${API}?nome=site-publico" -o /tmp/api.json
+          curl -fsSL --retry 2 --retry-delay 15 --max-time 120 "${API}?nome=site-publico" -o /tmp/api.json
           # Só segue se a resposta estiver ok; nunca publica nomes de parceiros/clientes.
           jq -e '.ok == true' /tmp/api.json > /dev/null
           mkdir -p publico
