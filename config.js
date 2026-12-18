@@ -96,10 +96,12 @@ window.CONFIG = {
         inclui: [
           "3 noites a bordo e todas as refeições",
           "Acompanhamento científico e palestra com os pesquisadores",
-          "Mergulho livre (snorkel) e desembarque em ilha",
+          "Mergulho livre (snorkel) com máscara e nadadeira, e desembarque em ilha",
+          "Remada de canoa havaiana com instrutor em Abrolhos",
+          "Fotos dos procedimentos feitas pela equipe",
           "Seguro"
         ],
-        opcionais: ["Pacote opcional: mergulho com cilindro, imagens GoPro e imagens de drone", "Remada de canoa havaiana com instrutor (opcional, pago à parte)"],
+        opcionais: ["Pacote opcional: mergulho com cilindro, imagens GoPro e imagens de drone"],
         avisos: [
           "O cliente observa e aprende: quem manuseia os animais é só a equipe de pesquisa licenciada.",
           "Só 10 vagas. A saída é confirmada com 10 participantes. Vendas até 15/01."
