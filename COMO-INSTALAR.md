@@ -1,6 +1,6 @@
 # Agenda Scuba – Parceiros: como colocar no ar
 
-Este é um site de uso interno. Cada parceiro recebe um link próprio, vê as vagas de cada saída
+Este é um site de uso interno. Todos os parceiros usam o mesmo link: entram com o próprio nome, veem as vagas de cada saída
 e faz **pré-reservas** com o nome dos clientes. A reserva oficial continua sendo feita pela Scuba.
 
 ```
@@ -15,23 +15,16 @@ Planilha "Reservas" ─────┘        ↑
 1. Crie uma planilha no Google Sheets chamada **Reservas Scuba**.
 2. Abra **Extensões → Apps Script**, apague o conteúdo e cole o arquivo `apps-script/Codigo.gs`.
 3. Escolha a função **configurar** e clique em **Executar**. O Google vai pedir autorização para
-   acessar a Agenda, a Planilha e o Gmail. Depois disso a planilha terá as abas **Parceiros** e **Reservas**.
+   acessar a Agenda, a Planilha e o Gmail. Depois disso a planilha terá a aba **Reservas**.
 4. Clique em **Implantar → Nova implantação → Aplicativo da Web**:
    - Executar como: **Eu (scuba.caravelas@gmail.com)**
    - Quem pode acessar: **Qualquer pessoa**
 5. Copie a URL que termina em `/exec`.
 
-## 2. Cadastrar os parceiros
+## 2. Acesso dos parceiros
 
-Na aba **Parceiros**, uma linha para cada parceiro:
-
-| Código | Nome | Ativo |
-|---|---|---|
-| a7k2m9q4 | Agência Fulano | SIM |
-| x3p8r1t6 | Pousada Beltrano | SIM |
-
-- O **código** é a "senha" do link: use algo difícil de adivinhar (8 letras e números aleatórios).
-- Para tirar o acesso de alguém, troque **Ativo** para `NÃO`.
+Não há cadastro: o parceiro abre o link, digita o nome (e, se quiser, a agência) e entra.
+O nome fica salvo no navegador dele, e cada parceiro vê o status das próprias pré-reservas pelo nome.
 
 ## 3. Publicar o site no GitHub
 
@@ -39,8 +32,7 @@ Na aba **Parceiros**, uma linha para cada parceiro:
    A pasta `apps-script` não é usada pelo site; pode ficar só como cópia.
 2. Em `config.js`, cole a URL do passo 1 em `apiUrl`.
 3. No repositório: **Settings → Pages → Branch: main / (root) → Save**.
-4. O link de cada parceiro fica assim:
-   `https://SEU-USUARIO.github.io/agenda-parceiros/?p=CODIGO_DO_PARCEIRO`
+4. O link para mandar aos parceiros é `https://scubaturismo.github.io/agenda-parceiros/`
 
 ## 4. Uso no dia a dia
 
@@ -70,7 +62,7 @@ O parceiro vê o status das próprias pré-reservas no site.
 
 ## Limites
 
-- O link com código não é uma senha de verdade: quem tiver o link entra como aquele parceiro.
-  Não publique os links em lugares abertos.
+- Não há senha: quem tiver o link entra e pode fazer pré-reservas com qualquer nome.
+  Não publique o link em lugares abertos; toda pré-reserva chega como `pendente` para a Scuba conferir.
 - Lotação e barcos ficam no topo do `Codigo.gs` (`BARCOS`). Ao mudar, use **Implantar →
   Gerenciar implantações → Editar → Nova versão** para valer.

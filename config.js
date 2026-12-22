@@ -16,7 +16,7 @@ window.CONFIG = {
       nome: "Pernoite Abrolhos", cor: "#0b6e99",
       resumo: "Noite a bordo no arquipélago de Abrolhos, com mergulhos e passeio.",
       ficha: {
-        sobre: "Vida a bordo no Parque Nacional Marinho dos Abrolhos: mergulho livre, mergulho com cilindro, naufrágios, caiaque e desembarque nas ilhas para a trilha, entre recifes de corais, peixes, tartarugas, raias e aves marinhas.",
+        sobre: "Vida a bordo no Parque Nacional Marinho dos Abrolhos: mergulho livre, mergulho com cilindro, naufrágios e desembarque nas ilhas para a trilha, entre recifes de corais, peixes, tartarugas, raias e aves marinhas.",
         embarque: "Saída de Caravelas (BA). Saídas de 2, 3 ou 4 dias.",
         valores: [
           "Não mergulhadores: 2 dias R$ 1.702 · 3 dias R$ 2.634 · 4 dias R$ 3.456",
@@ -26,13 +26,13 @@ window.CONFIG = {
           "Ingresso do Parque Nacional Marinho dos Abrolhos",
           "Todas as refeições e bebidas não alcoólicas",
           "Roupa de cama e toalha",
-          "Kit de mergulho livre (máscara, snorkel e nadadeiras) e caiaque",
+          "Kit de mergulho livre (máscara, snorkel e nadadeiras)",
           "Condutores experientes o tempo todo"
         ],
         opcionais: [
           "Batismo (mergulho com cilindro acompanhado de Instrutor), com equipamento completo: R$ 300",
           "Aluguel de colete e regulador para credenciados: R$ 50 a peça",
-          "Remada de canoa havaiana com instrutor (opcional, pago à parte)"
+          "Remada de canoa havaiana com instrutor: + R$ 400"
         ],
         avisos: ["Só 10 vagas por saída.", "Junho a novembro é temporada de baleias; no verão não prometer baleia."]
       }
@@ -41,19 +41,21 @@ window.CONFIG = {
       nome: "Bate-volta Parcel", cor: "#1a9c8c",
       resumo: "Saída de um dia para mergulho no Parcel das Paredes.",
       ficha: {
-        sobre: "Um dia inteiro no Parcel das Paredes, um dos maiores complexos recifais do Brasil, bem pertinho da costa: mergulho livre nas piscinas naturais, caiaque e, para quem quiser, mergulho com cilindro. Nas marés de Lua Cheia e Lua Nova aparecem as prainhas no meio do mar.",
-        embarque: "Saída às 6h30 do píer da Cooperativa de Pescadores, em Caravelas. Retorno às 16h.",
+        sobre: "Um dia inteiro no Parcel das Paredes, um dos maiores complexos recifais do Brasil, bem pertinho da costa: mergulho livre nas piscinas naturais e, para quem quiser, mergulho com cilindro. Nas marés de Lua Cheia e Lua Nova aparecem as prainhas no meio do mar.",
+        embarque: "Embarque às 6h no píer da Cooperativa de Pescadores, em Caravelas. Retorno às 16h.",
         valores: ["R$ 300 por pessoa", "Crianças até 10 anos pagam metade"],
         inclui: [
-          "Água mineral, sucos, refrigerantes, frutas e sanduíches",
-          "Almoço",
-          "Kit de mergulho livre (máscara, snorkel e nadadeiras) e caiaque"
+          "Café da manhã, almoço, lanche da tarde e frutas",
+          "Água mineral, suco e refrigerante",
+          "Wi-Fi disponível",
+          "Kit de mergulho livre (máscara, snorkel e nadadeiras)"
         ],
         opcionais: [
           "Batismo (1 mergulho com cilindro acompanhado de Instrutor, equipamento completo): + R$ 300",
           "Mergulho para credenciados (guia Dive Master ou Instrutor, cilindro e lastro): + R$ 200",
           "Aluguel de colete e regulador: R$ 50 a peça",
-          "Remada de canoa havaiana com instrutor (opcional, pago à parte)"
+          "Imagens GoPro e imagens de drone",
+          "Remada de canoa havaiana com instrutor: + R$ 400"
         ],
         avisos: ["As prainhas só aparecem em dia de Lua Cheia ou Nova: confira a lua antes de prometer."]
       }
@@ -114,7 +116,7 @@ window.CONFIG = {
       ficha: {
         sobre: "Bate-volta para conhecer de perto o trabalho com tartarugas marinhas, em parceria com o Centro TAMAR.",
         valores: ["Bate-volta: R$ 400 por pessoa"],
-        opcionais: ["Remada de canoa havaiana com instrutor (opcional, pago à parte)"],
+        opcionais: ["Remada de canoa havaiana com instrutor: + R$ 400"],
         avisos: [
           "Local e horário de embarque e o que está incluso: em definição. Consulte a Scuba antes de vender.",
           "Não divulgue em redes sociais ainda: o texto de divulgação está aguardando aprovação do Centro TAMAR.",
@@ -129,7 +131,7 @@ window.CONFIG = {
         sobre: "Turismo científico no Recife da Pedra Grande, no Parcel das Paredes, com a equipe de pesquisa da Scuba. O cliente acompanha o monitoramento das colônias de coral, conhece o coral-cérebro (que só existe no Brasil) e o coral-de-fogo, faz o próprio registro do ponto fotográfico e mergulho livre nas piscinas naturais.",
         embarque: "Saída de Caravelas (BA). Há datas em bate-volta e em pernoite a bordo.",
         valores: ["Bate-volta: R$ 400 por pessoa", "Pernoite: valor sob consulta com a Scuba"],
-        opcionais: ["Remada de canoa havaiana com instrutor (opcional, pago à parte)"],
+        opcionais: ["Remada de canoa havaiana com instrutor: + R$ 400"],
         avisos: [
           "Os corais de Abrolhos sofrem com as ondas de calor no mar; acompanhar os corais mês a mês ajuda a entender quais resistem.",
           "Saída de pesquisa: 10 vagas, inclusive no bate-volta."
