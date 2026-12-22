@@ -55,6 +55,15 @@
       "vagasLivres": 17
     },
     {
+      "inicio": "2027-01-02",
+      "fim": "2027-01-02",
+      "produto": "parcel",
+      "titulo": "Bate-volta · Parcel das Paredes",
+      "barco": "Terra Matter",
+      "lotacao": 17,
+      "vagasLivres": 17
+    },
+    {
       "inicio": "2027-01-03",
       "fim": "2027-01-03",
       "produto": "parcel",
