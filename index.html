@@ -84,6 +84,11 @@
   .cliente { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
   .cliente .n { width: 22px; font-size: 13px; color: var(--suave); text-align: right; flex: none; }
   .cliente button { flex: none; width: 36px; height: 38px; border: 1.5px solid var(--linha); background: var(--branco); border-radius: 9px; cursor: pointer; font-size: 18px; color: var(--suave); }
+  .qtd { display: flex; align-items: center; gap: 10px; }
+  .qtd button { width: 40px; height: 40px; border: 1.5px solid var(--linha); background: var(--branco); border-radius: 9px; cursor: pointer; font-size: 20px; color: var(--mar); }
+  .qtd button:disabled { color: var(--linha); cursor: default; }
+  .qtd output { min-width: 28px; text-align: center; font-size: 18px; font-weight: 700; }
+  .qtd small { color: var(--suave); font-size: 13px; }
   .add { background: none; border: 0; color: var(--mar-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 4px 0; }
   .add:disabled { color: var(--suave); cursor: default; }
   .resumo-form { margin: 14px 0 0; font-size: 14px; color: var(--suave); }
@@ -145,9 +150,15 @@
 <dialog id="modal">
   <div class="modal-cab"><h3 id="m-titulo"></h3><p id="m-sub"></p></div>
   <form id="form" novalidate>
-    <label>Clientes <small id="m-limite"></small></label>
+    <label>Quantas vagas?</label>
+    <div class="qtd">
+      <button type="button" id="menos" aria-label="Uma vaga a menos">−</button>
+      <output id="qtd" aria-live="polite">1</output>
+      <button type="button" id="mais" aria-label="Uma vaga a mais">+</button>
+      <small id="m-limite"></small>
+    </div>
+    <label>Nomes <small>(o do responsável é obrigatório; os acompanhantes podem ser informados depois)</small></label>
     <div id="clientes"></div>
-    <button type="button" class="add" id="add">+ Adicionar cliente</button>
     <label for="contato">Telefone de contato <small>(seu ou do cliente responsável)</small></label>
     <input id="contato" type="tel" autocomplete="tel" placeholder="(73) 9 9999-9999" required>
     <label for="obs">Observação <small>(opcional: certificação, batismo, restrição alimentar…)</small></label>
@@ -354,47 +365,58 @@
   }
 
   /* ---------- modal de pré-reserva ---------- */
-  function linhaCliente(valor) {
+  function linhaCliente() {
     const div = document.createElement("div");
     div.className = "cliente";
-    div.innerHTML = '<span class="n"></span><input type="text" autocomplete="off" maxlength="80" placeholder="Nome completo do cliente">' +
-      '<button type="button" aria-label="Remover cliente">×</button>';
-    div.querySelector("input").value = valor || "";
-    div.querySelector("input").oninput = resumoModal;
-    div.querySelector("button").onclick = () => { if ($("clientes").children.length > 1) { div.remove(); resumoModal(); } };
+    div.innerHTML = '<span class="n"></span><input type="text" autocomplete="off" maxlength="80">';
     $("clientes").appendChild(div);
-    resumoModal();
     return div.querySelector("input");
   }
 
-  function nomes() { return [...$("clientes").querySelectorAll("input")].map(i => i.value.trim()).filter(Boolean); }
+  // Uma linha por vaga: a 1ª é o responsável (obrigatória), as outras são opcionais.
+  function definirQtd(n) {
+    n = Math.max(1, Math.min(n, atual.vagasLivres));
+    const caixa = $("clientes");
+    while (caixa.children.length < n) linhaCliente();
+    while (caixa.children.length > n) caixa.lastElementChild.remove();
+    [...caixa.children].forEach((l, k) => {
+      l.querySelector(".n").textContent = (k + 1) + ".";
+      l.querySelector("input").placeholder = k ? "Acompanhante (opcional)" : "Nome completo do responsável";
+    });
+    $("qtd").textContent = n;
+    $("menos").disabled = n <= 1;
+    $("mais").disabled = n >= atual.vagasLivres;
+    $("m-limite").textContent = n >= atual.vagasLivres ? "todas as vagas livres" : "até " + atual.vagasLivres;
+    $("m-resumo").textContent = "Você vai segurar " + plural(n, "vaga", "vagas") + " de " + atual.vagasLivres + " livres.";
+  }
 
-  function resumoModal() {
-    const linhas = $("clientes").children;
-    [...linhas].forEach((l, k) => { l.querySelector(".n").textContent = (k + 1) + "."; l.querySelector("button").style.visibility = linhas.length > 1 ? "visible" : "hidden"; });
-    $("add").disabled = linhas.length >= atual.vagasLivres;
-    $("add").textContent = linhas.length >= atual.vagasLivres ? "Sem mais vagas nesta saída" : "+ Adicionar cliente";
-    const n = nomes().length;
-    $("m-resumo").textContent = n ? "Você vai segurar " + plural(n, "vaga", "vagas") + " de " + atual.vagasLivres + " livres." : "";
+  function qtd() { return $("clientes").children.length; }
+
+  // Acompanhante sem nome vai para a planilha como "Acompanhante 2 de Fulano".
+  function nomes() {
+    const v = [...$("clientes").querySelectorAll("input")].map(i => i.value.replace(/\s+/g, " ").trim());
+    if (!v[0]) return [];
+    return v.map((x, k) => x || "Acompanhante " + (k + 1) + " de " + v[0]);
   }
 
   function abrir(id) {
     atual = saidas.find(x => x.id === id);
     $("m-titulo").textContent = atual.titulo;
     $("m-sub").textContent = quando(atual) + " · ⛵ " + atual.barco + " · " + plural(atual.vagasLivres, "vaga livre", "vagas livres");
-    $("m-limite").textContent = "(um por vaga, até " + atual.vagasLivres + ")";
     $("clientes").innerHTML = ""; $("contato").value = ""; $("obs").value = ""; $("m-erro").textContent = "";
     $("enviar").disabled = false; $("enviar").textContent = "Enviar pré-reserva";
     $("modal").showModal();
-    linhaCliente("").focus();
+    definirQtd(1);
+    $("clientes").querySelector("input").focus();
   }
 
-  $("add").onclick = () => linhaCliente("").focus();
+  $("menos").onclick = () => definirQtd(qtd() - 1);
+  $("mais").onclick = () => definirQtd(qtd() + 1);
   $("cancelar").onclick = () => $("modal").close();
   $("form").onsubmit = async ev => {
     ev.preventDefault();
     const clientes = nomes(), contato = $("contato").value.trim();
-    if (!clientes.length) { $("m-erro").textContent = "Escreva o nome de pelo menos um cliente."; return; }
+    if (!clientes.length) { $("m-erro").textContent = "Escreva o nome do responsável."; $("clientes").querySelector("input").focus(); return; }
     if (clientes.length > atual.vagasLivres) { $("m-erro").textContent = "Só há " + atual.vagasLivres + " vaga(s) livres."; return; }
     if (contato.replace(/\D/g, "").length < 10) { $("m-erro").textContent = "Informe um telefone com DDD."; $("contato").focus(); return; }
     $("enviar").disabled = true; $("enviar").textContent = "Enviando…"; $("m-erro").textContent = "";
