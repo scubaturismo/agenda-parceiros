@@ -50,7 +50,7 @@ window.CONFIG = {
           "Kit de mergulho livre (máscara, snorkel e nadadeiras) e caiaque"
         ],
         opcionais: [
-          "Batismo (1 mergulho com cilindro acompanhado de Instrutor, equipamento completo): + R$ 250",
+          "Batismo (1 mergulho com cilindro acompanhado de Instrutor, equipamento completo): + R$ 300",
           "Mergulho para credenciados (guia Dive Master ou Instrutor, cilindro e lastro): + R$ 200",
           "Aluguel de colete e regulador: R$ 50 a peça",
           "Remada de canoa havaiana com instrutor (opcional, pago à parte)"
