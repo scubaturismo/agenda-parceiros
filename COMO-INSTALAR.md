@@ -74,7 +74,7 @@ Dá para corrigir à mão ou pelo botão **Editar** da Área da Scuba.
 
 ## 5. Área da Scuba (controle de reservas)
 
-Link: **https://scubaturismo.github.io/agenda-parceiros/#controle** (também em "Área da Scuba", no rodapé).
+Link: **https://scubaturismo.github.io/agenda-parceiros/#controle** (também no botão "Área da Scuba", no topo do site).
 
 No topo: **vendido**, **já recebido pela Scuba**, **falta receber no embarque** (vendas da Scuba) e
 **a receber dos parceiros**. Em cada saída: os mesmos totais, os agendados (nomes, telefone que abre o WhatsApp,

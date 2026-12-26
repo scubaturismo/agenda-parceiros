@@ -14,6 +14,11 @@
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--areia); color: var(--texto); line-height: 1.45; }
   header { background: linear-gradient(160deg, var(--mar) 0%, var(--mar-2) 100%); color: var(--branco); padding: 28px 20px 72px; }
   .wrap { max-width: 880px; margin: 0 auto; }
+  [hidden] { display: none !important; }
+  .topo-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 6px; }
+  .topo-h .marca { margin: 0; }
+  .area-scuba { flex: none; color: var(--branco); text-decoration: none; font-size: 13px; font-weight: 600; padding: 6px 12px; border: 1px solid rgba(255,255,255,.45); border-radius: 99px; }
+  .area-scuba:hover, .area-scuba:focus-visible { background: rgba(255,255,255,.15); }
   .marca { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; opacity: .75; margin: 0 0 6px; }
   h1 { font-size: clamp(26px, 5vw, 36px); margin: 0 0 6px; font-weight: 700; }
   .sub { margin: 0; opacity: .85; font-size: 15px; }
@@ -167,7 +172,10 @@
 <body>
 <header>
   <div class="wrap">
-    <p class="marca">Scuba Caravelas · Uso interno de parceiros</p>
+    <div class="topo-h">
+      <p class="marca">Scuba Caravelas · Uso interno de parceiros</p>
+      <a class="area-scuba" href="#controle" id="ir-controle">🔒 Área da Scuba</a>
+    </div>
     <h1>Agenda de saídas</h1>
     <p class="sub">Vagas em tempo real. Faça a pré-reserva dos seus clientes — a Scuba confirma a reserva oficial.</p>
     <div class="meta" id="meta"></div>
@@ -202,8 +210,7 @@
   </div>
 </main>
 
-<footer>Agenda sujeita a condições de mar e tempo. A pré-reserva segura as vagas; a reserva só vale depois da confirmação da Scuba.
-  <br><a class="trocar" href="#controle" id="ir-controle">Área da Scuba</a></footer>
+<footer>Agenda sujeita a condições de mar e tempo. A pré-reserva segura as vagas; a reserva só vale depois da confirmação da Scuba.</footer>
 
 <dialog id="modal">
   <div class="modal-cab"><h3 id="m-titulo"></h3><p id="m-sub"></p></div>
@@ -894,6 +901,7 @@
   function abrirControle() {
     document.querySelector("header h1").textContent = "Controle de reservas";
     document.querySelector("header .sub").textContent = "Todos os agendados por saída: telefone, quem agendou, pagamento e opcionais.";
+    $("ir-controle").textContent = "← Agenda"; $("ir-controle").href = "./";
     $("meta").innerHTML = ""; $("entrada").hidden = true; $("filtros").style.display = "none"; $("lista").hidden = true;
     const chave = localStorage.getItem(CHAVE_KEY);
     if (chave) carregarControle(chave); else { $("ctl-entrada").hidden = false; $("ctl-chave").focus(); }
