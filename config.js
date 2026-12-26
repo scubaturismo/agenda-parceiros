@@ -43,7 +43,7 @@ window.CONFIG = {
       ficha: {
         sobre: "Um dia inteiro no Parcel das Paredes, um dos maiores complexos recifais do Brasil, bem pertinho da costa: mergulho livre nas piscinas naturais e, para quem quiser, mergulho com cilindro. Nas marés de Lua Cheia e Lua Nova aparecem as prainhas no meio do mar.",
         embarque: "Embarque entre 6h e 7h no Píer Jarbas Caetano, em Caravelas, ao lado da agência da Scuba, com estacionamento. Retorno às 16h.",
-        valores: ["R$ 300 por pessoa", "Crianças até 10 anos pagam metade"],
+        valores: ["R$ 300 por pessoa", "Crianças menores de 10 anos pagam metade (R$ 150)"],
         inclui: [
           "Café da manhã, almoço, lanche da tarde e frutas",
           "Água mineral, suco e refrigerante",

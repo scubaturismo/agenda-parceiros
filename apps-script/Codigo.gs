@@ -48,11 +48,14 @@ const STATUS_EDITAVEIS = ['pendente', 'confirmada', 'cancelada'];
 // Os demais são parceiros: recebem do cliente e acertam com a Scuba depois.
 const VENDEDOR_INTERNO = 'scuba';
 // Preço dos opcionais por pessoa quando a descrição da saída não diz (null = sem preço definido).
+// Só no Parcel criança menor de 10 anos paga meia; em Abrolhos e nos outros passeios é inteira.
+const MEIA_CRIANCA = ['parcel'];
 const PRECO_OPCIONAIS = { batismo: 300, credenciado: null, fotoSub: null, drone: null, canoa: 400 };
 const DIAS_PASSADOS_CONTROLE = 90; // o controle mostra saídas passadas para acertar o que falta receber
 
 // Opcionais que o parceiro marca na pré-reserva (chave enviada pelo site → texto na planilha).
 const OPCIONAIS = [
+  ['crianca', 'Criança menor de 10 anos (meia)'],
   ['batismo', 'Batismo'],
   ['credenciado', 'Mergulho credenciado'],
   ['fotoSub', 'Foto sub'],
@@ -91,6 +94,7 @@ function doPost(e) {
     if (clientes.length > saida.vagasLivres) {
       throw new Error('Só restam ' + saida.vagasLivres + ' vaga(s) nesta saída.');
     }
+    if (d.opcionais && !MEIA_CRIANCA.includes(saida.produto)) d.opcionais.crianca = 0;
     const opcionais = opcionaisTexto_(d.opcionais, clientes.length);
     // O valor sai da tabela da saída; vendedor da Scuba pode ajustar (desconto) e informar o sinal do Pix.
     const interno = interno_(parceiro.nome);
@@ -262,6 +266,7 @@ function estimar_(valorTxt, produto, opc, qtd) {
   const cred = preco(/credenciado\s*\+\s*r\$\s*([\d.,]+)/) || Math.max(0, preco(/r\$\s*([\d.,]+)\s*mergulhador credenciado/) - base);
   if (cred) precos.credenciado = cred;
   if (produto === 'canoa') precos.canoa = 0; // a remada já faz parte do pacote
+  precos.crianca = MEIA_CRIANCA.includes(produto) ? -base / 2 : 0;
   let total = base * qtd;
   const semPreco = [];
   OPCIONAIS.forEach(([k, nome]) => {

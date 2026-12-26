@@ -122,6 +122,7 @@
   /* Opcionais e pagamento na pré-reserva */
   .opc { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 10px; }
   .opc label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-weight: 500; font-size: 14px; border: 1.5px solid var(--linha); border-radius: 9px; padding: 4px 4px 4px 10px; }
+  .opc label[data-opc-box="crianca"] { grid-column: 1 / -1; }
   .opc input { width: 56px; padding: 6px; text-align: center; }
   .pag { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
   .pag label { margin: 0; font-size: 13px; }
@@ -301,7 +302,9 @@
   const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
 
   // Opcionais e pagamento: mesmos nomes que o Apps Script grava na planilha.
-  const OPC = [["batismo", "Batismo"], ["credenciado", "Mergulho credenciado"], ["fotoSub", "Foto sub"], ["drone", "Drone"], ["canoa", "Canoa havaiana"]];
+  const OPC = [["crianca", "Criança menor de 10 anos (meia)"], ["batismo", "Batismo"], ["credenciado", "Mergulho credenciado"], ["fotoSub", "Foto sub"], ["drone", "Drone"], ["canoa", "Canoa havaiana"]];
+  // Só no Parcel criança menor de 10 anos paga meia; em Abrolhos e nos outros passeios é inteira.
+  const MEIA_CRIANCA = ["parcel"];
   const STATUS_LIVRES = ["cancelada", "cancelado", "recusada"];
   const opcionaisTexto = (o, max) => OPC.map(([k, nome]) => {
     const n = Math.min(Math.max(parseInt(o[k], 10) || 0, 0), max);
@@ -331,6 +334,7 @@
     const cred = preco(/credenciado\s*\+\s*r\$\s*([\d.,]+)/) || Math.max(0, preco(/r\$\s*([\d.,]+)\s*mergulhador credenciado/) - base);
     if (cred) p.credenciado = cred;
     if (produto === "canoa") p.canoa = 0;
+    p.crianca = MEIA_CRIANCA.includes(produto) ? -base / 2 : 0;
     let total = base * qtd; const semPreco = [];
     OPC.forEach(([k, nome]) => {
       const n = Math.min(Math.max(parseInt((opc || {})[k], 10) || 0, 0), qtd);
@@ -562,7 +566,7 @@
   }
 
   $("opcionais").innerHTML = OPC.map(([k, nome]) =>
-    "<label>" + nome + '<input type="number" min="0" max="1" value="0" inputmode="numeric" data-opc="' + k + '" aria-label="' + nome + ': quantas pessoas"></label>').join("");
+    '<label data-opc-box="' + k + '">' + nome + '<input type="number" min="0" max="1" value="0" inputmode="numeric" data-opc="' + k + '" aria-label="' + nome + ': quantas pessoas"></label>').join("");
   $("opcionais").addEventListener("input", recalcular);
   $("m-total").addEventListener("input", () => { totalManual = true; });
 
@@ -581,6 +585,7 @@
     $("m-sub").textContent = quando(atual) + " · ⛵ " + atual.barco + " · " + plural(atual.vagasLivres, "vaga livre", "vagas livres");
     $("clientes").innerHTML = ""; $("contato").value = ""; $("obs").value = ""; $("m-erro").textContent = "";
     document.querySelectorAll("[data-opc]").forEach(i => i.value = 0);
+    document.querySelector('[data-opc-box="crianca"]').hidden = !MEIA_CRIANCA.includes(atual.produto);
     $("m-pix").value = ""; totalManual = false;
     $("enviar").disabled = false; $("enviar").textContent = "Enviar pré-reserva";
     $("modal").showModal();
