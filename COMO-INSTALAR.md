@@ -60,17 +60,28 @@ Valor: R$ 850
 
 O parceiro vê o status das próprias pré-reservas no site.
 
-Na pré-reserva, o parceiro também marca **opcionais** (batismo, mergulho credenciado, foto sub, drone, canoa
-havaiana, com quantas pessoas em cada) e o **pagamento** (não pagou / sinal / tudo, com o valor).
-Eles chegam nas colunas `Opcionais` e `Pagamento` da planilha. Você pode corrigir essas colunas à mão
-(ex.: `Sinal pago · R$ 180`, `Pago integral`, `Batismo ×2 · Drone`).
+Na pré-reserva, quem vende marca os **opcionais** (batismo, mergulho credenciado, foto sub, drone, canoa
+havaiana, com quantas pessoas em cada). O site calcula o **valor** pela linha `Valor:` da saída
+(batismo + R$ 300 e canoa + R$ 400 por pessoa quando a saída não diz; foto sub e drone ficam "a combinar").
+
+- **Vendedor da Scuba** (nome ou empresa com "Scuba"): pode ajustar o valor total e informa o **sinal que caiu no Pix**.
+- **Parceiro**: só vê o valor. Ele recebe do cliente e acerta com a Scuba depois.
+
+Na planilha ficam as colunas `Opcionais`, `Pagamento` (resumo), `Valor total` e `Recebido Scuba` (números).
+Dá para corrigir à mão ou pelo botão **Editar** da Área da Scuba.
 
 ## 5. Área da Scuba (controle de reservas)
 
 Link: **https://scubaturismo.github.io/agenda-parceiros/#controle** (também em "Área da Scuba", no rodapé).
 
-Mostra cada saída com todos os agendados: nomes, telefone (abre o WhatsApp), quem agendou, pagamento,
-opcionais, observação e status. Também tem o total de opcionais por saída e o botão **Copiar lista de embarque**.
+No topo: **vendido**, **já recebido pela Scuba**, **falta receber no embarque** (vendas da Scuba) e
+**a receber dos parceiros**. Em cada saída: os mesmos totais, os agendados (nomes, telefone que abre o WhatsApp,
+quem vendeu, marca Scuba/Parceiro, valor, recebido, quanto falta, opcionais, observação e status) e o botão
+**Copiar lista de embarque**.
+
+- **Editar** (em cada reserva): status (pendente / confirmada / cancelada), valor total, recebido, opcionais e observação.
+  Quando o parceiro acertar, ponha o valor em "Recebido pela Scuba".
+- **Saídas que já passaram** (últimos 90 dias): para cobrar o que ficou pendente com os parceiros.
 
 Ela abre só com a **chave da Scuba**. A chave fica guardada no Apps Script, nunca no site.
 

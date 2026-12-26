@@ -118,9 +118,23 @@
   .opc { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 10px; }
   .opc label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-weight: 500; font-size: 14px; border: 1.5px solid var(--linha); border-radius: 9px; padding: 4px 4px 4px 10px; }
   .opc input { width: 56px; padding: 6px; text-align: center; }
-  .pag { display: flex; gap: 8px; flex-wrap: wrap; }
-  .pag select { flex: 1 1 180px; font: inherit; font-size: 15px; padding: 9px 11px; border: 1.5px solid var(--linha); border-radius: 9px; background: var(--branco); color: var(--texto); }
-  .pag input { flex: 1 1 140px; width: auto; }
+  .pag { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .pag label { margin: 0; font-size: 13px; }
+  .pag input { margin-top: 4px; }
+  .valor-box { margin: 12px 0 0; padding: 9px 12px; border-radius: 9px; background: var(--areia); font-size: 14px; }
+  .valor-box:empty { display: none; }
+  select.campo { width: 100%; font: inherit; font-size: 15px; padding: 9px 11px; border: 1.5px solid var(--linha); border-radius: 9px; background: var(--branco); color: var(--texto); }
+  /* Painel financeiro */
+  .fin { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
+  .fin div { background: var(--branco); border-radius: 12px; padding: 10px 14px; border: 1px solid var(--linha); }
+  .fin b { display: block; font-size: 20px; color: var(--mar); }
+  .fin span { font-size: 12.5px; color: var(--suave); }
+  .fin .pend b { color: var(--alerta); }
+  .vend { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: #e3eef5; color: var(--mar-2); margin-left: 4px; }
+  .vend.ext { background: #f4ead7; color: #7a5200; }
+  .res .btn-ed { grid-column: 1 / -1; justify-self: start; padding: 5px 12px; font-size: 13px; }
+  .ctl-sub { font-size: 13px; color: var(--suave); padding: 0 16px 10px 22px; }
+  .ctl.passada { opacity: .85; }
 
   /* Área de controle da Scuba */
   .entrada .btn + .btn { margin-top: 8px; }
@@ -207,14 +221,10 @@
     <input id="contato" type="tel" autocomplete="tel" placeholder="(73) 9 9999-9999" required>
     <label>Opcionais <small>(quantas pessoas em cada)</small></label>
     <div class="opc" id="opcionais"></div>
-    <label for="pag-sit">Pagamento</label>
-    <div class="pag">
-      <select id="pag-sit">
-        <option value="nada">Ainda não pagou</option>
-        <option value="sinal">Pagou o sinal</option>
-        <option value="integral">Pagou tudo</option>
-      </select>
-      <input id="pag-valor" type="text" inputmode="decimal" maxlength="12" placeholder="Valor pago (R$)" aria-label="Valor pago em reais" disabled>
+    <p class="valor-box" id="m-valor"></p>
+    <div class="pag" id="m-interno" hidden>
+      <label>Valor total (R$) <small>ajuste se tiver desconto</small><input id="m-total" type="text" inputmode="decimal" maxlength="12"></label>
+      <label>Sinal recebido no Pix (R$)<input id="m-pix" type="text" inputmode="decimal" maxlength="12" placeholder="0"></label>
     </div>
     <label for="obs">Observação <small>(opcional: certificação, restrição alimentar, transporte…)</small></label>
     <textarea id="obs" rows="2" maxlength="300"></textarea>
@@ -223,6 +233,32 @@
     <div class="rodape-form">
       <button type="button" class="btn btn-sec" id="cancelar">Cancelar</button>
       <button type="submit" class="btn btn-res" id="enviar">Enviar pré-reserva</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="ed" aria-labelledby="ed-titulo">
+  <div class="modal-cab"><h3 id="ed-titulo">Editar reserva</h3><p id="ed-sub"></p></div>
+  <form id="ed-form" novalidate>
+    <label for="ed-status">Status</label>
+    <select id="ed-status" class="campo">
+      <option value="pendente">Pendente</option>
+      <option value="confirmada">Confirmada</option>
+      <option value="cancelada">Cancelada (libera as vagas)</option>
+    </select>
+    <div class="pag">
+      <label>Valor total (R$)<input id="ed-total" type="text" inputmode="decimal" maxlength="12"></label>
+      <label>Recebido pela Scuba (R$)<input id="ed-recebido" type="text" inputmode="decimal" maxlength="12" placeholder="0"></label>
+    </div>
+    <p class="resumo-form" id="ed-dica"></p>
+    <label for="ed-opc">Opcionais <small>(ex.: Batismo ×2 · Drone)</small></label>
+    <input id="ed-opc" type="text" maxlength="200">
+    <label for="ed-obs">Observação</label>
+    <textarea id="ed-obs" rows="3" maxlength="500"></textarea>
+    <p class="erro-form" id="ed-erro" role="alert"></p>
+    <div class="rodape-form">
+      <button type="button" class="btn btn-sec" id="ed-cancelar">Cancelar</button>
+      <button type="submit" class="btn btn-res" id="ed-salvar">Salvar</button>
     </div>
   </form>
 </dialog>
@@ -259,13 +295,48 @@
 
   // Opcionais e pagamento: mesmos nomes que o Apps Script grava na planilha.
   const OPC = [["batismo", "Batismo"], ["credenciado", "Mergulho credenciado"], ["fotoSub", "Foto sub"], ["drone", "Drone"], ["canoa", "Canoa havaiana"]];
-  const PAG = { nada: "Não pagou", sinal: "Sinal pago", integral: "Pago integral" };
   const STATUS_LIVRES = ["cancelada", "cancelado", "recusada"];
   const opcionaisTexto = (o, max) => OPC.map(([k, nome]) => {
     const n = Math.min(Math.max(parseInt(o[k], 10) || 0, 0), max);
     return n ? nome + (n > 1 ? " ×" + n : "") : "";
   }).filter(Boolean).join(" · ");
-  const pagamentoTexto = p => PAG[p.situacao] + (p.valor && p.situacao !== "nada" ? " · R$ " + p.valor : "");
+
+  /* ---------- dinheiro: mesmas regras do Apps Script ---------- */
+  // Vendedor com "Scuba" no nome/empresa é da casa: o sinal já cai no Pix da Scuba.
+  // Parceiro de fora recebe do cliente e acerta com a Scuba depois.
+  const interno = nome => /scuba/i.test(String(nome || "").normalize("NFD"));
+  const PRECO_OPC = { batismo: 300, credenciado: null, fotoSub: null, drone: null, canoa: 400 };
+  function numero(v) {
+    if (typeof v === "number") return isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0;
+    let s = String(v || "").replace(/[^\d.,]/g, "");
+    if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+    else if (/\.\d{3}$/.test(s)) s = s.replace(/\./g, "");
+    const n = parseFloat(s);
+    return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+  }
+  const reais = n => "R$ " + (n || 0).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+,)/g, ".").replace(/,00$/, "");
+  function estimar(valorTxt, produto, opc, qtd) {
+    const t = String(valorTxt || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const preco = re => { const m = t.match(re); return m ? numero(m[1]) : 0; };
+    const base = preco(/r\$\s*([\d.,]+)/);
+    const p = Object.assign({}, PRECO_OPC);
+    p.batismo = preco(/batismo\s*\+\s*r\$\s*([\d.,]+)/) || p.batismo;
+    const cred = preco(/credenciado\s*\+\s*r\$\s*([\d.,]+)/) || Math.max(0, preco(/r\$\s*([\d.,]+)\s*mergulhador credenciado/) - base);
+    if (cred) p.credenciado = cred;
+    if (produto === "canoa") p.canoa = 0;
+    let total = base * qtd; const semPreco = [];
+    OPC.forEach(([k, nome]) => {
+      const n = Math.min(Math.max(parseInt((opc || {})[k], 10) || 0, 0), qtd);
+      if (!n) return;
+      if (p[k] == null) semPreco.push(nome); else total += n * p[k];
+    });
+    return { total: Math.round(total * 100) / 100, base, semPreco };
+  }
+  function pagamentoTexto(total, recebido, int) {
+    if (!recebido) return int ? "Não pagou" : "Acerto com o parceiro";
+    if (total && recebido >= total) return "Pago integral · " + reais(recebido);
+    return "Sinal pago · " + reais(recebido) + (total ? " · falta " + reais(total - recebido) : "");
+  }
 
   /* ---------- dados: API real ou demonstração ---------- */
   const DEMO_KEY = "scuba-demo-reservas";
@@ -300,8 +371,11 @@
       const s = saidas.find(x => x.id === dados.saidaId);
       if (dados.clientes.length > s.vagasLivres) throw new Error("Só restam " + s.vagasLivres + " vaga(s) nesta saída.");
       const res = demoReservas();
-      res.push({ id: s.id, parceiro, qtd: dados.clientes.length, clientes: dados.clientes, contato: dados.contato, obs: dados.obs, status: "pendente", criadaEm: new Date().toISOString(),
-        opcionais: opcionaisTexto(dados.opcionais, dados.clientes.length), pagamento: pagamentoTexto(dados.pagamento) });
+      const int = interno(parceiro), q = dados.clientes.length;
+      const valorTotal = int && numero(dados.valorTotal) ? numero(dados.valorTotal) : estimar(s.valor, s.produto, dados.opcionais, q).total;
+      const recebido = int ? Math.min(numero(dados.recebido), valorTotal || Infinity) : 0;
+      res.push({ linha: res.length + 2, id: s.id, parceiro, qtd: q, clientes: dados.clientes, contato: dados.contato, obs: dados.obs, status: "pendente", criadaEm: new Date().toISOString(),
+        opcionais: opcionaisTexto(dados.opcionais, q), pagamento: pagamentoTexto(valorTotal, recebido, int), valorTotal, recebido, interno: int });
       localStorage.setItem(DEMO_KEY, JSON.stringify(res));
       return;
     }
@@ -359,7 +433,7 @@
     const total = m.reduce((n, r) => n + r.qtd, 0);
     return '<div class="minhas"><p>Suas pré-reservas: ' + plural(total, "vaga", "vagas") + "</p><ul>" +
       m.map(r => "<li>" + r.clientes.map(esc).join(", ") + ' <span class="status ' + esc(r.status) + '">' + esc(r.status) + "</span>" +
-        (r.opcionais || r.pagamento ? '<br><span class="det">' + esc([r.opcionais, r.pagamento].filter(Boolean).join(" · ")) + "</span>" : "") + "</li>").join("") +
+        (r.opcionais || r.pagamento ? '<br><span class="det">' + esc([r.opcionais, r.pagamento].filter(x => x && x !== "Acerto com o parceiro").join(" · ")) + "</span>" : "") + "</li>").join("") +
       "</ul></div>";
   }
 
@@ -459,15 +533,31 @@
     $("m-limite").textContent = n >= atual.vagasLivres ? "todas as vagas livres" : "até " + atual.vagasLivres;
     $("m-resumo").textContent = "Você vai segurar " + plural(n, "vaga", "vagas") + " de " + atual.vagasLivres + " livres.";
     document.querySelectorAll("[data-opc]").forEach(i => { i.max = n; if (+i.value > n) i.value = n; });
+    recalcular();
+  }
+
+  // Valor da reserva pela tabela da saída. Vendedor da Scuba ajusta o total e informa o sinal do Pix;
+  // parceiro só vê o valor e acerta com a Scuba depois.
+  let totalManual = false;
+  function opcEscolhidos(max) {
+    const o = {};
+    document.querySelectorAll("[data-opc]").forEach(i => o[i.dataset.opc] = Math.min(Math.max(parseInt(i.value, 10) || 0, 0), max));
+    return o;
+  }
+  function recalcular() {
+    const n = qtd(), e = estimar(atual.valor, atual.produto, opcEscolhidos(n), n), int = interno(quem);
+    $("m-interno").hidden = !int;
+    if (int && !totalManual) $("m-total").value = e.total ? e.total.toFixed(2).replace(".", ",").replace(/,00$/, "") : "";
+    const falta = e.semPreco.length ? " + " + e.semPreco.join(", ") + " (valor a combinar)" : "";
+    $("m-valor").innerHTML = e.total
+      ? "<b>Valor: " + reais(e.total) + "</b>" + esc(falta) + (int ? "" : "<br><small>O pagamento você acerta com a Scuba depois.</small>")
+      : (int ? "" : "Valor: consultar a Scuba.");
   }
 
   $("opcionais").innerHTML = OPC.map(([k, nome]) =>
     "<label>" + nome + '<input type="number" min="0" max="1" value="0" inputmode="numeric" data-opc="' + k + '" aria-label="' + nome + ': quantas pessoas"></label>').join("");
-  $("pag-sit").onchange = () => {
-    const pagou = $("pag-sit").value !== "nada";
-    $("pag-valor").disabled = !pagou;
-    if (!pagou) $("pag-valor").value = "";
-  };
+  $("opcionais").addEventListener("input", recalcular);
+  $("m-total").addEventListener("input", () => { totalManual = true; });
 
   function qtd() { return $("clientes").children.length; }
 
@@ -484,7 +574,7 @@
     $("m-sub").textContent = quando(atual) + " · ⛵ " + atual.barco + " · " + plural(atual.vagasLivres, "vaga livre", "vagas livres");
     $("clientes").innerHTML = ""; $("contato").value = ""; $("obs").value = ""; $("m-erro").textContent = "";
     document.querySelectorAll("[data-opc]").forEach(i => i.value = 0);
-    $("pag-sit").value = "nada"; $("pag-sit").onchange();
+    $("m-pix").value = ""; totalManual = false;
     $("enviar").disabled = false; $("enviar").textContent = "Enviar pré-reserva";
     $("modal").showModal();
     definirQtd(1);
@@ -502,10 +592,9 @@
     if (contato.replace(/\D/g, "").length < 10) { $("m-erro").textContent = "Informe um telefone com DDD."; $("contato").focus(); return; }
     $("enviar").disabled = true; $("enviar").textContent = "Enviando…"; $("m-erro").textContent = "";
     try {
-      const opcionais = {};
-      document.querySelectorAll("[data-opc]").forEach(i => opcionais[i.dataset.opc] = Math.min(Math.max(parseInt(i.value, 10) || 0, 0), clientes.length));
-      const pagamento = { situacao: $("pag-sit").value, valor: $("pag-valor").value.replace(/[^\d.,]/g, "") };
-      await enviarReserva({ saidaId: atual.id, clientes, contato, obs: $("obs").value.trim(), opcionais, pagamento });
+      const opcionais = opcEscolhidos(clientes.length);
+      await enviarReserva({ saidaId: atual.id, clientes, contato, obs: $("obs").value.trim(), opcionais,
+        valorTotal: numero($("m-total").value), recebido: numero($("m-pix").value) });
       $("modal").close();
       toast("Pré-reserva enviada: " + plural(clientes.length, "vaga", "vagas") + ". A Scuba vai confirmar.");
       await atualizar();
@@ -555,7 +644,7 @@
 
   /* ---------- área de controle da Scuba (#controle) ---------- */
   const CHAVE_KEY = "scuba-controle-chave";
-  let ctl = null, ctlTodas = false;
+  let ctl = null, ctlTodas = false, ctlPassadas = false, editando = null;
 
   function telefone(t) {
     let n = String(t || "").replace(/\D/g, "");
@@ -564,13 +653,32 @@
     return '<a href="https://wa.me/' + n + '" target="_blank" rel="noopener">' + esc(t) + "</a>";
   }
 
-  function pagHtml(p) {
-    if (!p) return '<span class="pago sem">não informado</span>';
-    const cls = /^pago integral/i.test(p) ? "integral" : /^sinal/i.test(p) ? "sinal" : /^não pagou/i.test(p) ? "nao" : "sem";
-    return '<span class="pago ' + cls + '">' + esc(p) + "</span>";
+  const ativa = r => !STATUS_LIVRES.includes(r.status);
+  const falta = r => Math.max(0, (r.valorTotal || 0) - (r.recebido || 0));
+
+  // Soma o dinheiro de um conjunto de reservas ativas.
+  function caixa(reservas) {
+    const t = { vendido: 0, recebido: 0, noDia: 0, parceiros: 0, semValor: 0, pessoas: 0 };
+    reservas.filter(ativa).forEach(r => {
+      t.pessoas += r.qtd;
+      if (!r.valorTotal) t.semValor++;
+      t.vendido += r.valorTotal || 0;
+      t.recebido += r.recebido || 0;
+      if (r.interno) t.noDia += falta(r); else t.parceiros += falta(r);
+    });
+    return t;
   }
 
-  // "Batismo ×2 · Drone" das reservas ativas → { Batismo: 2, Drone: 1 }
+  function pagHtml(r) {
+    if (!r.valorTotal) return '<span class="pago sem">sem valor — clique em Editar</span>';
+    const f = falta(r);
+    const cls = !f ? "integral" : r.recebido ? "sinal" : "nao";
+    return '<span class="pago ' + cls + '">' + reais(r.valorTotal) + "</span>" +
+      '<span class="rot">Recebido Scuba</span>' + reais(r.recebido) +
+      (f ? '<span class="rot">' + (r.interno ? "Falta (no embarque)" : "A receber do parceiro") + "</span><b>" + reais(f) + "</b>" : "");
+  }
+
+  // "Batismo ×2 · Drone" das reservas ativas → "Batismo: 2 · Drone: 1"
   function somaOpcionais(reservas) {
     const tot = {};
     reservas.forEach(r => String(r.opcionais || "").split(" · ").filter(Boolean).forEach(x => {
@@ -586,92 +694,167 @@
       ok: true, controle: true, atualizadoEm: new Date().toISOString(), planilha: "",
       saidas: window.SAIDAS_DEMO.map(s => {
         const daSaida = res.filter(r => r.id === s.id);
-        const ocup = s.ocupadas + daSaida.filter(r => !STATUS_LIVRES.includes(r.status)).reduce((n, r) => n + r.qtd, 0);
+        const ocup = s.ocupadas + daSaida.filter(ativa).reduce((n, r) => n + r.qtd, 0);
         return Object.assign({}, s, { ocupadasScuba: s.ocupadas, vagasLivres: Math.max(0, s.lotacao - ocup), reservas: daSaida });
       })
     };
   }
 
+  async function postar(corpo) {
+    const r = await fetch(C.apiUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(corpo) });
+    return r.json();
+  }
+
   async function carregarControle(chave) {
-    $("ctl-entrada").hidden = true; $("ctl").hidden = false;
-    $("ctl").innerHTML = '<p class="aviso-tela">Carregando reservas…</p>';
+    if (!ctl) { $("ctl-entrada").hidden = true; $("ctl").hidden = false; $("ctl").innerHTML = '<p class="aviso-tela">Carregando reservas…</p>'; }
     try {
-      let j;
-      if (DEMO) j = controleDemo();
-      else {
-        const r = await fetch(C.apiUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ acao: "controle", chave }) });
-        j = await r.json();
-      }
+      const j = DEMO ? controleDemo() : await postar({ acao: "controle", chave });
       const antiga = "O Apps Script ainda está na versão antiga. Publique a nova versão do Codigo.gs (passo a passo em COMO-INSTALAR.md).";
       // A versão antiga trata o pedido como pré-reserva e reclama do nome.
       if (!j.ok && /informe seu nome/i.test(j.erro || "")) throw new Error(antiga);
       if (!j.ok) throw new Error(j.erro || "Não foi possível abrir o controle.");
       if (!j.controle) throw new Error(antiga);
       localStorage.setItem(CHAVE_KEY, chave);
+      j.saidas.forEach(s => (s.reservas || []).forEach(r => { if (r.interno === undefined) r.interno = interno(r.parceiro); }));
       ctl = j; desenharControle();
     } catch (e) {
-      localStorage.removeItem(CHAVE_KEY);
+      localStorage.removeItem(CHAVE_KEY); ctl = null;
       $("ctl").hidden = true; $("ctl-entrada").hidden = false;
       $("ctl-erro").textContent = e.message; $("ctl-chave").focus();
     }
   }
 
+  function cartoesFin(t) {
+    const c = (rot, v, cls) => "<div" + (cls ? ' class="' + cls + '"' : "") + "><b>" + v + "</b><span>" + rot + "</span></div>";
+    return '<div class="fin">' +
+      c("vendido (" + plural(t.pessoas, "pessoa", "pessoas") + ")", reais(t.vendido)) +
+      c("já recebido pela Scuba", reais(t.recebido)) +
+      c("falta receber no embarque (vendas Scuba)", reais(t.noDia), t.noDia ? "pend" : "") +
+      c("a receber dos parceiros", reais(t.parceiros), t.parceiros ? "pend" : "") +
+      "</div>" +
+      (t.semValor ? '<p class="ctl-sub" style="padding:0">⚠️ ' + plural(t.semValor, "reserva está", "reservas estão") + " sem valor: abra e preencha em Editar.</p>" : "");
+  }
+
   function desenharControle() {
-    const abertas = ctl.saidas.filter(s => s.inicio > hoje()).sort((a, b) => a.inicio.localeCompare(b.inicio));
-    const ativasDe = s => (s.reservas || []).filter(r => !STATUS_LIVRES.includes(r.status));
-    const vis = abertas.filter(s => ctlTodas || (s.reservas || []).length || s.ocupadasScuba);
-    const pessoas = abertas.reduce((n, s) => n + ativasDe(s).reduce((m, r) => m + r.qtd, 0), 0);
+    const ordem = (a, b) => a.inicio.localeCompare(b.inicio);
+    const futuras = ctl.saidas.filter(s => s.inicio > hoje()).sort(ordem);
+    const passadas = ctl.saidas.filter(s => s.inicio <= hoje() && (s.reservas || []).length).sort((a, b) => ordem(b, a));
+    const comAlgo = s => ctlTodas || (s.reservas || []).length || s.ocupadasScuba;
+    const vis = futuras.filter(comAlgo);
+    const todas = futuras.concat(ctlPassadas ? passadas : []).flatMap(s => s.reservas || []);
+    const pendPassadas = caixa(passadas.flatMap(s => s.reservas || []));
     let html =
-      '<div class="ctl-barra"><span>Atualizado às ' + new Date(ctl.atualizadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) +
-        " · <b>" + plural(pessoas, "pessoa agendada", "pessoas agendadas") + "</b> pelo app</span>" +
-      '<span class="lado"><label><input type="checkbox" id="ctl-todas"' + (ctlTodas ? " checked" : "") + "> Mostrar saídas sem reserva</label>" +
-        (ctl.planilha ? '<a class="btn btn-sec" href="' + esc(ctl.planilha) + '" target="_blank" rel="noopener">Abrir planilha</a>' : "") +
+      '<div class="ctl-barra"><span>Atualizado às ' + new Date(ctl.atualizadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + "</span>" +
+      '<span class="lado"><label><input type="checkbox" id="ctl-todas"' + (ctlTodas ? " checked" : "") + "> Saídas sem reserva</label>" +
+        '<label><input type="checkbox" id="ctl-passadas"' + (ctlPassadas ? " checked" : "") + "> Saídas que já passaram</label>" +
+        (ctl.planilha ? '<a class="btn btn-sec" href="' + esc(ctl.planilha) + '" target="_blank" rel="noopener">Planilha</a>' : "") +
         '<button class="btn btn-sec" type="button" id="ctl-atualizar">Atualizar</button>' +
-        '<button class="btn btn-sec" type="button" id="ctl-sair">Sair</button></span></div>';
+        '<button class="btn btn-sec" type="button" id="ctl-sair">Sair</button></span></div>' +
+      cartoesFin(caixa(todas)) +
+      (!ctlPassadas && pendPassadas.noDia + pendPassadas.parceiros > 0
+        ? '<p class="ctl-sub" style="padding:0">Saídas que já passaram ainda têm ' + reais(pendPassadas.noDia + pendPassadas.parceiros) + " a receber. Marque \"Saídas que já passaram\" para ver.</p>" : "");
     if (!vis.length) html += '<p class="vazio">Nenhuma reserva nas próximas saídas.</p>';
-    let mesAtual = "";
-    vis.forEach(s => {
+    html += blocoSaidas(vis, false);
+    if (ctlPassadas && passadas.length) html += '<h2 class="mes">Já passaram</h2>' + blocoSaidas(passadas, true);
+    $("ctl").innerHTML = html;
+    $("ctl-todas").onchange = ev => { ctlTodas = ev.target.checked; desenharControle(); };
+    $("ctl-passadas").onchange = ev => { ctlPassadas = ev.target.checked; desenharControle(); };
+    $("ctl-atualizar").onclick = () => carregarControle(localStorage.getItem(CHAVE_KEY) || "");
+    $("ctl-sair").onclick = () => { localStorage.removeItem(CHAVE_KEY); location.href = "./"; };
+    $("ctl").querySelectorAll("[data-lista]").forEach(b => b.onclick = () => copiarLista(b.dataset.lista));
+    $("ctl").querySelectorAll("[data-editar]").forEach(b => b.onclick = () => abrirEdicao(b.dataset.saida, +b.dataset.editar));
+  }
+
+  function blocoSaidas(lista, passada) {
+    let html = "", mesAtual = "";
+    lista.forEach(s => {
       const i = d(s.inicio), prod = P[s.produto] || { cor: "#5d6b72" };
       const chave = MES[i.getMonth()] + " " + i.getFullYear();
-      if (chave !== mesAtual) { html += '<h2 class="mes">' + chave + "</h2>"; mesAtual = chave; }
-      const ativas = ativasDe(s), n = ativas.reduce((m, r) => m + r.qtd, 0), extras = somaOpcionais(ativas);
-      html += '<article class="ctl"><div class="ctl-cab" style="border-color:' + prod.cor + '"><b>' + quando(s) + " · " + esc(s.titulo) + "</b>" +
-        '<span class="ctl-num">' + plural(n, "agendado", "agendados") + " no app" +
+      if (!passada && chave !== mesAtual) { html += '<h2 class="mes">' + chave + "</h2>"; mesAtual = chave; }
+      const res = s.reservas || [], ativas = res.filter(ativa), t = caixa(res), extras = somaOpcionais(ativas);
+      html += '<article class="ctl' + (passada ? " passada" : "") + '"><div class="ctl-cab" style="border-color:' + prod.cor + '"><b>' + quando(s) + " · " + esc(s.titulo) + "</b>" +
+        '<span class="ctl-num">' + plural(t.pessoas, "agendado", "agendados") + " no app" +
         (s.ocupadasScuba ? " · " + s.ocupadasScuba + " marcadas direto na agenda" : "") +
-        " · " + plural(s.vagasLivres, "vaga livre", "vagas livres") + " de " + s.lotacao + "</span></div>" +
+        (passada ? "" : " · " + plural(s.vagasLivres, "vaga livre", "vagas livres") + " de " + s.lotacao) + "</span></div>" +
+        (ativas.length ? '<div class="ctl-sub">Vendido ' + reais(t.vendido) + " · recebido " + reais(t.recebido) +
+          (t.noDia ? " · falta no embarque " + reais(t.noDia) : "") + (t.parceiros ? " · a receber de parceiros " + reais(t.parceiros) : "") + "</div>" : "") +
         (extras ? '<div class="ctl-extras">Opcionais: ' + esc(extras) + "</div>" : "");
-      const res = s.reservas || [];
       if (!res.length) html += '<div class="ctl-vazio">' + (s.ocupadasScuba ? "As vagas ocupadas foram marcadas direto na agenda (linha \"Ocupadas\"), sem nomes no app." : "Sem reservas.") + "</div>";
       res.forEach(r => {
         html += '<div class="res ' + esc(r.status) + '">' +
           '<div><span class="rot">Clientes (' + r.qtd + ')</span><span class="nomes">' + r.clientes.map(esc).join(", ") + "</span> " +
-            '<span class="status ' + esc(r.status) + '">' + esc(r.status) + "</span></div>" +
-          '<div><span class="rot">Telefone</span>' + telefone(r.contato) + '<span class="rot">Agendado por</span>' + esc(r.parceiro) + "</div>" +
-          '<div><span class="rot">Pagamento</span>' + pagHtml(r.pagamento) + '<span class="rot">Opcionais</span>' + esc(r.opcionais || "—") + "</div>" +
+            '<span class="status ' + esc(r.status) + '">' + esc(r.status) + "</span>" +
+            '<span class="rot">Opcionais</span>' + esc(r.opcionais || "—") + "</div>" +
+          '<div><span class="rot">Telefone</span>' + telefone(r.contato) +
+            '<span class="rot">Vendido por</span>' + esc(r.parceiro) + '<span class="vend' + (r.interno ? "" : " ext") + '">' + (r.interno ? "Scuba" : "Parceiro") + "</span></div>" +
+          '<div><span class="rot">Valor</span>' + pagHtml(r) + "</div>" +
           (r.obs ? '<div class="obs">📝 ' + esc(r.obs) + "</div>" : "") +
+          '<button class="btn btn-sec btn-ed" type="button" data-saida="' + esc(s.id) + '" data-editar="' + r.linha + '">Editar</button>' +
         "</div>";
       });
       if (ativas.length) html += '<div class="ctl-acoes"><button class="btn btn-sec" type="button" data-lista="' + esc(s.id) + '">Copiar lista de embarque</button></div>';
       html += "</article>";
     });
-    $("ctl").innerHTML = html;
-    $("ctl-todas").onchange = ev => { ctlTodas = ev.target.checked; desenharControle(); };
-    $("ctl-atualizar").onclick = () => carregarControle(localStorage.getItem(CHAVE_KEY) || "");
-    $("ctl-sair").onclick = () => { localStorage.removeItem(CHAVE_KEY); location.href = "./"; };
-    $("ctl").querySelectorAll("[data-lista]").forEach(b => b.onclick = () => copiarLista(b.dataset.lista));
+    return html;
   }
 
   function copiarLista(id) {
     const s = ctl.saidas.find(x => x.id === id);
     let k = 0;
-    const linhas = (s.reservas || []).filter(r => !STATUS_LIVRES.includes(r.status)).map(r =>
+    const linhas = (s.reservas || []).filter(ativa).map(r =>
       r.clientes.map((nome, j) => (++k) + ". " + nome + (j === 0
-        ? " · " + r.contato + " · por " + r.parceiro + (r.pagamento ? " · " + r.pagamento : "") + (r.opcionais ? " · " + r.opcionais : "")
+        ? " · " + r.contato + " · por " + r.parceiro + (r.opcionais ? " · " + r.opcionais : "") +
+          (r.valorTotal ? " · " + (falta(r) ? "falta " + reais(falta(r)) + (r.interno ? "" : " (parceiro)") : "pago") : "")
         : "")).join("\n")).join("\n");
     const t = "*Lista de embarque · " + s.titulo + "*\n" + quando(s) + " · " + s.barco + "\n\n" + linhas +
       (s.ocupadasScuba ? "\n\n+ " + s.ocupadasScuba + " vaga(s) marcada(s) direto na agenda" : "");
     navigator.clipboard.writeText(t).then(() => toast("Lista copiada"), () => toast("Não deu para copiar"));
   }
+
+  /* ---------- editar uma reserva pelo controle ---------- */
+  const numTxt = n => n ? String(n).replace(".", ",") : "";
+  function abrirEdicao(saidaId, linha) {
+    const s = ctl.saidas.find(x => x.id === saidaId);
+    const r = (s.reservas || []).find(x => x.linha === linha);
+    editando = { s, r };
+    $("ed-sub").textContent = r.clientes[0] + (r.qtd > 1 ? " +" + (r.qtd - 1) : "") + " · " + quando(s) + " · " + s.titulo;
+    const st = r.status.replace(/o$/, "a");
+    $("ed-status").value = ["pendente", "confirmada", "cancelada"].includes(st) ? st : "pendente";
+    $("ed-total").value = numTxt(r.valorTotal);
+    $("ed-recebido").value = numTxt(r.recebido);
+    $("ed-opc").value = r.opcionais || "";
+    $("ed-obs").value = r.obs || "";
+    $("ed-erro").textContent = "";
+    const e = estimar(s.valor, s.produto, {}, r.qtd);
+    $("ed-dica").textContent = (r.interno ? "Venda da Scuba: o recebido é o sinal que caiu no Pix." : "Venda de parceiro: deixe 0 até o parceiro acertar com a Scuba.") +
+      (e.base ? " Tabela: " + reais(e.base) + " por pessoa." : "");
+    $("ed-salvar").disabled = false; $("ed-salvar").textContent = "Salvar";
+    $("ed").showModal();
+  }
+  $("ed-cancelar").onclick = () => $("ed").close();
+  $("ed-form").onsubmit = async ev => {
+    ev.preventDefault();
+    const { s, r } = editando;
+    const campos = { status: $("ed-status").value, valorTotal: numero($("ed-total").value), recebido: numero($("ed-recebido").value),
+      opcionais: $("ed-opc").value.trim(), obs: $("ed-obs").value.trim() };
+    if (campos.valorTotal && campos.recebido > campos.valorTotal) { $("ed-erro").textContent = "O recebido está maior que o valor total."; return; }
+    $("ed-salvar").disabled = true; $("ed-salvar").textContent = "Salvando…";
+    try {
+      if (DEMO) {
+        const res = demoReservas(), x = res.find(y => y.linha === r.linha);
+        Object.assign(x, campos, { pagamento: pagamentoTexto(campos.valorTotal, campos.recebido, x.interno) });
+        localStorage.setItem(DEMO_KEY, JSON.stringify(res));
+      } else {
+        const j = await postar(Object.assign({ acao: "editar", chave: localStorage.getItem(CHAVE_KEY), linha: r.linha, id: s.id, cliente: r.clientes[0] }, campos));
+        if (!j.ok) throw new Error(j.erro || "Não foi possível salvar.");
+      }
+      $("ed").close(); toast("Reserva atualizada");
+      await carregarControle(localStorage.getItem(CHAVE_KEY) || "");
+    } catch (e) {
+      $("ed-erro").textContent = e.message;
+      $("ed-salvar").disabled = false; $("ed-salvar").textContent = "Salvar";
+    }
+  };
 
   function abrirControle() {
     document.querySelector("header h1").textContent = "Controle de reservas";

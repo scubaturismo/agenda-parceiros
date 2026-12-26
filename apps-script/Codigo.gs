@@ -40,8 +40,15 @@ const CONFIG = {
 };
 
 const ABA_RESERVAS = 'Reservas';
-const CAB_RESERVAS = ['Criada em', 'ID saída', 'Data', 'Saída', 'Barco', 'Parceiro', 'Qtd', 'Clientes', 'Contato', 'Observação', 'Status', 'Opcionais', 'Pagamento'];
+const CAB_RESERVAS = ['Criada em', 'ID saída', 'Data', 'Saída', 'Barco', 'Parceiro', 'Qtd', 'Clientes', 'Contato', 'Observação', 'Status', 'Opcionais', 'Pagamento', 'Valor total', 'Recebido Scuba'];
 const STATUS_LIVRES = ['cancelada', 'cancelado', 'recusada'];
+const STATUS_EDITAVEIS = ['pendente', 'confirmada', 'cancelada'];
+// Quem agenda com "Scuba" no nome/empresa é vendedor da casa: o sinal já cai no Pix da Scuba.
+// Os demais são parceiros: recebem do cliente e acertam com a Scuba depois.
+const VENDEDOR_INTERNO = 'scuba';
+// Preço dos opcionais por pessoa quando a descrição da saída não diz (null = sem preço definido).
+const PRECO_OPCIONAIS = { batismo: 300, credenciado: null, fotoSub: null, drone: null, canoa: 400 };
+const DIAS_PASSADOS_CONTROLE = 90; // o controle mostra saídas passadas para acertar o que falta receber
 
 // Opcionais que o parceiro marca na pré-reserva (chave enviada pelo site → texto na planilha).
 const OPCIONAIS = [
@@ -51,7 +58,6 @@ const OPCIONAIS = [
   ['drone', 'Drone'],
   ['canoa', 'Canoa havaiana'],
 ];
-const PAGAMENTO = { nada: 'Não pagou', sinal: 'Sinal pago', integral: 'Pago integral' };
 
 /* ---------- Entrada HTTP ---------- */
 
@@ -71,6 +77,7 @@ function doPost(e) {
     // Área de controle da Scuba: lista completa (telefones incluídos), só com a chave.
     // Vem por POST para a chave não ficar no endereço.
     if (d.acao === 'controle') return json_(controle_(d.chave));
+    if (d.acao === 'editar') { lock.waitLock(20000); return json_(editar_(d)); }
     const parceiro = parceiro_(d.nome);
     const clientes = (d.clientes || []).map(c => String(c).trim()).filter(Boolean).slice(0, 30);
     if (!clientes.length) throw new Error('Informe o nome de pelo menos um cliente.');
@@ -84,14 +91,19 @@ function doPost(e) {
       throw new Error('Só restam ' + saida.vagasLivres + ' vaga(s) nesta saída.');
     }
     const opcionais = opcionaisTexto_(d.opcionais, clientes.length);
-    const pagamento = pagamentoTexto_(d.pagamento);
+    // O valor sai da tabela da saída; vendedor da Scuba pode ajustar (desconto) e informar o sinal do Pix.
+    const interno = interno_(parceiro.nome);
+    const estimado = estimar_(saida.valor, saida.produto, d.opcionais, clientes.length).total;
+    const valorTotal = interno && numero_(d.valorTotal) > 0 ? numero_(d.valorTotal) : estimado;
+    const recebido = interno ? Math.min(numero_(d.recebido), valorTotal || Infinity) : 0;
+    const pagamento = pagamentoTexto_(valorTotal, recebido, interno);
     aba_(ABA_RESERVAS, CAB_RESERVAS).appendRow([
       new Date(), saida.id, saida.inicio, saida.titulo, saida.barco, texto_(parceiro.nome),
       clientes.length, texto_(clientes.join('\n')), texto_(contato), texto_(String(d.obs || '').trim().slice(0, 300)), 'pendente',
-      texto_(opcionais), texto_(pagamento),
+      texto_(opcionais), texto_(pagamento), valorTotal || '', recebido || '',
     ]);
     SpreadsheetApp.flush();
-    avisar_(parceiro, saida, clientes, contato, d.obs, opcionais, pagamento);
+    avisar_(parceiro, saida, clientes, contato, d.obs, opcionais, pagamento + (valorTotal ? ' (total ' + reais_(valorTotal) + ')' : ''));
     return json_({ ok: true });
   } catch (err) {
     return json_({ ok: false, erro: err.message });
@@ -102,8 +114,9 @@ function doPost(e) {
 
 /* ---------- Regras ---------- */
 
-function saidas_(parceiro) {
+function saidas_(parceiro, diasAtras) {
   const agora = new Date();
+  if (diasAtras) agora.setDate(agora.getDate() - diasAtras);
   const ate = new Date(); ate.setMonth(ate.getMonth() + CONFIG.MESES_A_FRENTE);
   const eventos = CalendarApp.getCalendarById(CONFIG.CALENDARIO).getEvents(agora, ate);
   const reservas = reservas_();
@@ -166,24 +179,95 @@ function reservas_() {
     status: String(r[10] || 'pendente').trim().toLowerCase(),
     opcionais: String(r[11] || ''),
     pagamento: String(r[12] || ''),
+    valorTotal: numero_(r[13]),
+    recebido: numero_(r[14]),
+    interno: interno_(r[5]),
   }));
 }
 
-/** Lista completa para a Scuba: todas as saídas abertas com todas as reservas e telefones. */
-function controle_(chave) {
+function checarChave_(chave) {
   const certa = PropertiesService.getScriptProperties().getProperty('CHAVE_ADMIN');
   if (!certa) throw new Error('A chave da Scuba ainda não foi criada: rode a função criarChaveAdmin no Apps Script.');
   if (String(chave || '').trim() !== certa) {
     Utilities.sleep(1500); // atrasa quem tenta adivinhar
     throw new Error('Chave inválida.');
   }
+}
+
+/** Lista completa para a Scuba: saídas (inclusive as dos últimos meses) com todas as reservas e telefones. */
+function controle_(chave) {
+  checarChave_(chave);
   return {
     ok: true,
     controle: true,
     atualizadoEm: new Date().toISOString(),
     planilha: SpreadsheetApp.openById(CONFIG.PLANILHA_ID).getUrl(),
-    saidas: saidas_(null),
+    precoOpcionais: PRECO_OPCIONAIS,
+    saidas: saidas_(null, DIAS_PASSADOS_CONTROLE),
   };
+}
+
+/** A Scuba corrige uma reserva pelo controle: status, valor, recebido, opcionais, observação. */
+function editar_(d) {
+  checarChave_(d.chave);
+  const a = aba_(ABA_RESERVAS, CAB_RESERVAS);
+  const linha = parseInt(d.linha, 10);
+  if (!(linha >= 2 && linha <= a.getLastRow())) throw new Error('Reserva não encontrada.');
+  const r = a.getRange(linha, 1, 1, CAB_RESERVAS.length).getValues()[0];
+  // Confere se a linha ainda é a mesma reserva (alguém pode ter apagado ou ordenado a planilha).
+  if (String(r[1]) !== String(d.id) || String(r[7]).split('\n')[0] !== String(d.cliente || '')) {
+    throw new Error('A planilha mudou desde que você abriu o controle. Atualize e tente de novo.');
+  }
+  const status = String(d.status || '').toLowerCase();
+  if (!STATUS_EDITAVEIS.includes(status)) throw new Error('Status inválido.');
+  const valorTotal = numero_(d.valorTotal);
+  const recebido = numero_(d.recebido);
+  a.getRange(linha, 10, 1, 6).setValues([[
+    texto_(String(d.obs || '').trim().slice(0, 500)), status,
+    texto_(String(d.opcionais || '').trim().slice(0, 200)),
+    texto_(pagamentoTexto_(valorTotal, recebido, interno_(r[5]))),
+    valorTotal || '', recebido || '',
+  ]]);
+  SpreadsheetApp.flush();
+  return { ok: true };
+}
+
+function interno_(nome) {
+  return semAcento_(String(nome || '')).includes(VENDEDOR_INTERNO);
+}
+
+/** "1.702", "4.464,90", 1201.2 → número. */
+function numero_(v) {
+  if (typeof v === 'number') return isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0;
+  let s = String(v || '').replace(/[^\d.,]/g, '');
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/\.\d{3}$/.test(s)) s = s.replace(/\./g, '');
+  const n = parseFloat(s);
+  return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+}
+
+/**
+ * Valor da reserva a partir da linha "Valor:" da saída, ex.:
+ *   "R$ 300 por pessoa · batismo + R$ 300 · mergulhador credenciado + R$ 200"
+ *   "R$ 1.702 não mergulhador · R$ 2.252 mergulhador credenciado · batismo + R$ 300"
+ */
+function estimar_(valorTxt, produto, opc, qtd) {
+  const t = semAcento_(String(valorTxt || ''));
+  const preco = re => { const m = t.match(re); return m ? numero_(m[1]) : 0; };
+  const base = preco(/r\$\s*([\d.,]+)/);
+  const precos = Object.assign({}, PRECO_OPCIONAIS);
+  precos.batismo = preco(/batismo\s*\+\s*r\$\s*([\d.,]+)/) || precos.batismo;
+  const cred = preco(/credenciado\s*\+\s*r\$\s*([\d.,]+)/) || Math.max(0, preco(/r\$\s*([\d.,]+)\s*mergulhador credenciado/) - base);
+  if (cred) precos.credenciado = cred;
+  if (produto === 'canoa') precos.canoa = 0; // a remada já faz parte do pacote
+  let total = base * qtd;
+  const semPreco = [];
+  OPCIONAIS.forEach(([k, nome]) => {
+    const n = Math.min(Math.max(parseInt((opc || {})[k], 10) || 0, 0), qtd);
+    if (!n) return;
+    if (precos[k] == null) semPreco.push(nome); else total += n * precos[k];
+  });
+  return { total: Math.round(total * 100) / 100, semPreco };
 }
 
 function opcionaisTexto_(o, max) {
@@ -194,10 +278,15 @@ function opcionaisTexto_(o, max) {
   }).filter(Boolean).join(' · ');
 }
 
-function pagamentoTexto_(p) {
-  if (!p || !PAGAMENTO[p.situacao]) return '';
-  const valor = String(p.valor || '').replace(/[^\d.,]/g, '').slice(0, 12);
-  return PAGAMENTO[p.situacao] + (valor && p.situacao !== 'nada' ? ' · R$ ' + valor : '');
+function reais_(n) {
+  return 'R$ ' + n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '.').replace(/,00$/, '');
+}
+
+/** Resumo legível para a coluna Pagamento (os números ficam nas colunas Valor total e Recebido Scuba). */
+function pagamentoTexto_(total, recebido, interno) {
+  if (!recebido) return interno ? 'Não pagou' : 'Acerto com o parceiro';
+  if (total && recebido >= total) return 'Pago integral · ' + reais_(recebido);
+  return 'Sinal pago · ' + reais_(recebido) + (total ? ' · falta ' + reais_(total - recebido) : '');
 }
 
 /** Parceiro = nome informado na tela de entrada do site (ex.: "Ana (Agência Mar Azul)"). */
