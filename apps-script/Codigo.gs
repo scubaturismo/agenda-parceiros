@@ -8,9 +8,10 @@
  *
  * Na descrição de cada evento da agenda, linhas opcionais:
  *   Barco: Terra Matter        (sem essa linha, usa BARCO_PADRAO)
- *   Ocupadas: 8                (vagas já vendidas pela própria Scuba)
+ *   Ocupadas: 8                (vagas vendidas por parceiros de fora, marcadas direto na agenda)
  *   Lotação: 12                (só se quiser fugir do padrão do barco nesta saída)
  *   Valor: R$ 850
+ *   Acertado: R$ 1.620         (quanto os parceiros já repassaram das vagas "Ocupadas")
  */
 
 const CONFIG = {
@@ -156,7 +157,8 @@ function saidas_(parceiro, diasAtras) {
       valor: campo_(desc, 'valor'),
     };
     // Parceiro vê só as próprias pré-reservas; a área de controle (parceiro null) vê todas.
-    if (!parceiro) return Object.assign(base, { reservas: reservas.filter(r => r.id === id) });
+    // "Acertado: R$ 1.620" = quanto os parceiros já repassaram das vagas marcadas na linha "Ocupadas".
+    if (!parceiro) return Object.assign(base, { reservas: reservas.filter(r => r.id === id), acertado: campo_(desc, 'acertado') });
     return Object.assign(base, {
       minhasReservas: daSaida
         .filter(r => chaveNome_(r.parceiro) === parceiro.chave)

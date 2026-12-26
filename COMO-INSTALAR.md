@@ -49,7 +49,9 @@ Valor: R$ 850
   - Nega do Leite: 20 vagas.
   - Saídas de pesquisa (*Tamar* e *Projeto Coral Ciência Cidadã*): sempre 10 vagas, inclusive no bate-volta, por causa dos pesquisadores a bordo.
 - `Lotação`: opcional, troca o número de vagas só daquela saída (ex.: `Lotação: 12`).
-- `Ocupadas`: vagas que a própria Scuba já vendeu. São descontadas das vagas livres.
+- `Ocupadas`: vagas vendidas por parceiros de fora, marcadas direto na agenda. São descontadas das vagas livres.
+  No controle, entram pelo preço base da saída, com 10% de comissão do parceiro.
+- `Acertado`: opcional, quanto os parceiros já repassaram dessas vagas (ex.: `Acertado: R$ 2.160`).
 - O título define o produto pelas palavras: *Abrolhos, Parcel, Canoa, IMD, Tamar/Tartaruga, Coral Cidadã* ou *Ciência Cidadã*.
 - Eventos com *Manutenção, Pesca Sub, Yemanjá, Reunião, Fechado* ou *Privado* no título **não aparecem**.
 
@@ -79,6 +81,7 @@ No topo: **vendido**, **já recebido pela Scuba**, **falta receber no embarque**
 quem vendeu, marca Scuba/Parceiro, valor, recebido, quanto falta, opcionais, observação e status) e o botão
 **Copiar lista de embarque**.
 
+- **Comissão:** parceiro de fora fica com **10%**. O controle mostra a comissão e quanto a Scuba recebe de cada venda.
 - **Editar** (em cada reserva): status (pendente / confirmada / cancelada), valor total, recebido, opcionais e observação.
   Quando o parceiro acertar, ponha o valor em "Recebido pela Scuba".
 - **Saídas que já passaram** (últimos 90 dias): para cobrar o que ficou pendente com os parceiros.

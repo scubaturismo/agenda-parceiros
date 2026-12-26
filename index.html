@@ -654,18 +654,43 @@
   }
 
   const ativa = r => !STATUS_LIVRES.includes(r.status);
-  const falta = r => Math.max(0, (r.valorTotal || 0) - (r.recebido || 0));
+  // Parceiro de fora fica com 10% do valor; a Scuba recebe o resto dele depois do passeio.
+  const COMISSAO = 0.10;
+  const cent = n => Math.round(n * 100) / 100;
+  const comissao = r => r.interno ? 0 : cent((r.valorTotal || 0) * COMISSAO);
+  const liquido = r => cent((r.valorTotal || 0) - comissao(r));
+  const falta = r => Math.max(0, cent(liquido(r) - (r.recebido || 0)));
 
-  // Soma o dinheiro de um conjunto de reservas ativas.
-  function caixa(reservas) {
-    const t = { vendido: 0, recebido: 0, noDia: 0, parceiros: 0, semValor: 0, pessoas: 0 };
-    reservas.filter(ativa).forEach(r => {
-      t.pessoas += r.qtd;
-      if (!r.valorTotal) t.semValor++;
-      t.vendido += r.valorTotal || 0;
-      t.recebido += r.recebido || 0;
-      if (r.interno) t.noDia += falta(r); else t.parceiros += falta(r);
+  // Vagas da linha "Ocupadas" da agenda: vendidas por parceiros de fora, sem nomes no app.
+  // Valor estimado pela tabela da saída (preço base, sem opcionais). "Acertado: R$ ..." na descrição
+  // do evento diz quanto os parceiros já repassaram.
+  function agenda(s) {
+    const n = s.ocupadasScuba || 0;
+    const base = n ? estimar(s.valor, s.produto, {}, 1).base : 0;
+    const total = cent(base * n), com = cent(total * COMISSAO), acertado = Math.min(numero(s.acertado), cent(total - com));
+    return { n, base, total, comissao: com, acertado, falta: Math.max(0, cent(total - com - acertado)) };
+  }
+
+  // Soma o dinheiro de um conjunto de saídas (reservas do app + vagas marcadas na agenda).
+  function caixa(saidas) {
+    const t = { vendido: 0, comissao: 0, recebido: 0, noDia: 0, parceiros: 0, semValor: 0, pessoas: 0, agendaSemValor: 0 };
+    saidas.forEach(s => {
+      (s.reservas || []).filter(ativa).forEach(r => {
+        t.pessoas += r.qtd;
+        if (!r.valorTotal) t.semValor++;
+        t.vendido += r.valorTotal || 0;
+        t.comissao += comissao(r);
+        t.recebido += r.recebido || 0;
+        if (r.interno) t.noDia += falta(r); else t.parceiros += falta(r);
+      });
+      const a = agenda(s);
+      if (a.n) {
+        t.pessoas += a.n;
+        if (!a.base) t.agendaSemValor += a.n;
+        t.vendido += a.total; t.comissao += a.comissao; t.recebido += a.acertado; t.parceiros += a.falta;
+      }
     });
+    Object.keys(t).forEach(k => t[k] = cent(t[k]));
     return t;
   }
 
@@ -674,6 +699,7 @@
     const f = falta(r);
     const cls = !f ? "integral" : r.recebido ? "sinal" : "nao";
     return '<span class="pago ' + cls + '">' + reais(r.valorTotal) + "</span>" +
+      (r.interno ? "" : '<span class="rot">Comissão do parceiro (10%)</span>' + reais(comissao(r)) + '<span class="rot">Scuba recebe</span>' + reais(liquido(r))) +
       '<span class="rot">Recebido Scuba</span>' + reais(r.recebido) +
       (f ? '<span class="rot">' + (r.interno ? "Falta (no embarque)" : "A receber do parceiro") + "</span><b>" + reais(f) + "</b>" : "");
   }
@@ -728,21 +754,24 @@
     const c = (rot, v, cls) => "<div" + (cls ? ' class="' + cls + '"' : "") + "><b>" + v + "</b><span>" + rot + "</span></div>";
     return '<div class="fin">' +
       c("vendido (" + plural(t.pessoas, "pessoa", "pessoas") + ")", reais(t.vendido)) +
+      c("comissão dos parceiros (10%)", reais(t.comissao)) +
       c("já recebido pela Scuba", reais(t.recebido)) +
       c("falta receber no embarque (vendas Scuba)", reais(t.noDia), t.noDia ? "pend" : "") +
       c("a receber dos parceiros", reais(t.parceiros), t.parceiros ? "pend" : "") +
       "</div>" +
-      (t.semValor ? '<p class="ctl-sub" style="padding:0">⚠️ ' + plural(t.semValor, "reserva está", "reservas estão") + " sem valor: abra e preencha em Editar.</p>" : "");
+      (t.semValor ? '<p class="ctl-sub" style="padding:0">⚠️ ' + plural(t.semValor, "reserva está", "reservas estão") + " sem valor: abra e preencha em Editar.</p>" : "") +
+      (t.agendaSemValor ? '<p class="ctl-sub" style="padding:0">⚠️ ' + plural(t.agendaSemValor, "vaga da agenda", "vagas da agenda") + " sem valor: a saída não tem a linha \"Valor:\" na agenda.</p>" : "") +
+      '<p class="ctl-sub" style="padding:0">Vagas marcadas direto na agenda entram como vendas de parceiros, pelo preço base da saída (sem opcionais).</p>';
   }
 
   function desenharControle() {
     const ordem = (a, b) => a.inicio.localeCompare(b.inicio);
     const futuras = ctl.saidas.filter(s => s.inicio > hoje()).sort(ordem);
-    const passadas = ctl.saidas.filter(s => s.inicio <= hoje() && (s.reservas || []).length).sort((a, b) => ordem(b, a));
+    const passadas = ctl.saidas.filter(s => s.inicio <= hoje() && ((s.reservas || []).length || s.ocupadasScuba)).sort((a, b) => ordem(b, a));
     const comAlgo = s => ctlTodas || (s.reservas || []).length || s.ocupadasScuba;
     const vis = futuras.filter(comAlgo);
-    const todas = futuras.concat(ctlPassadas ? passadas : []).flatMap(s => s.reservas || []);
-    const pendPassadas = caixa(passadas.flatMap(s => s.reservas || []));
+    const todas = futuras.concat(ctlPassadas ? passadas : []);
+    const pendPassadas = caixa(passadas);
     let html =
       '<div class="ctl-barra"><span>Atualizado às ' + new Date(ctl.atualizadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + "</span>" +
       '<span class="lado"><label><input type="checkbox" id="ctl-todas"' + (ctlTodas ? " checked" : "") + "> Saídas sem reserva</label>" +
@@ -771,15 +800,21 @@
       const i = d(s.inicio), prod = P[s.produto] || { cor: "#5d6b72" };
       const chave = MES[i.getMonth()] + " " + i.getFullYear();
       if (!passada && chave !== mesAtual) { html += '<h2 class="mes">' + chave + "</h2>"; mesAtual = chave; }
-      const res = s.reservas || [], ativas = res.filter(ativa), t = caixa(res), extras = somaOpcionais(ativas);
+      const res = s.reservas || [], ativas = res.filter(ativa), t = caixa([s]), a = agenda(s), extras = somaOpcionais(ativas);
+      const noApp = ativas.reduce((n, r) => n + r.qtd, 0);
       html += '<article class="ctl' + (passada ? " passada" : "") + '"><div class="ctl-cab" style="border-color:' + prod.cor + '"><b>' + quando(s) + " · " + esc(s.titulo) + "</b>" +
-        '<span class="ctl-num">' + plural(t.pessoas, "agendado", "agendados") + " no app" +
+        '<span class="ctl-num">' + plural(noApp, "agendado", "agendados") + " no app" +
         (s.ocupadasScuba ? " · " + s.ocupadasScuba + " marcadas direto na agenda" : "") +
         (passada ? "" : " · " + plural(s.vagasLivres, "vaga livre", "vagas livres") + " de " + s.lotacao) + "</span></div>" +
-        (ativas.length ? '<div class="ctl-sub">Vendido ' + reais(t.vendido) + " · recebido " + reais(t.recebido) +
+        (ativas.length || a.n ? '<div class="ctl-sub">Vendido ' + reais(t.vendido) + (t.comissao ? " · comissão " + reais(t.comissao) : "") + " · recebido " + reais(t.recebido) +
           (t.noDia ? " · falta no embarque " + reais(t.noDia) : "") + (t.parceiros ? " · a receber de parceiros " + reais(t.parceiros) : "") + "</div>" : "") +
         (extras ? '<div class="ctl-extras">Opcionais: ' + esc(extras) + "</div>" : "");
-      if (!res.length) html += '<div class="ctl-vazio">' + (s.ocupadasScuba ? "As vagas ocupadas foram marcadas direto na agenda (linha \"Ocupadas\"), sem nomes no app." : "Sem reservas.") + "</div>";
+      if (a.n) html += '<div class="ctl-vazio">🗓️ ' + plural(a.n, "vaga marcada", "vagas marcadas") + " direto na agenda por parceiros: " +
+        (a.base ? plural(a.n, "pessoa", "pessoas") + " × " + reais(a.base) + " = " + reais(a.total) + " · comissão " + reais(a.comissao) +
+          " · Scuba recebe " + reais(cent(a.total - a.comissao)) + (a.acertado ? " · já acertado " + reais(a.acertado) : "") +
+          (a.falta ? " · <b>falta " + reais(a.falta) + "</b>" : " · <b>acertado</b>")
+          : "sem valor (a saída não tem a linha \"Valor:\" na agenda)") + "</div>";
+      else if (!res.length) html += '<div class="ctl-vazio">Sem reservas.</div>';
       res.forEach(r => {
         html += '<div class="res ' + esc(r.status) + '">' +
           '<div><span class="rot">Clientes (' + r.qtd + ')</span><span class="nomes">' + r.clientes.map(esc).join(", ") + "</span> " +
@@ -826,7 +861,7 @@
     $("ed-obs").value = r.obs || "";
     $("ed-erro").textContent = "";
     const e = estimar(s.valor, s.produto, {}, r.qtd);
-    $("ed-dica").textContent = (r.interno ? "Venda da Scuba: o recebido é o sinal que caiu no Pix." : "Venda de parceiro: deixe 0 até o parceiro acertar com a Scuba.") +
+    $("ed-dica").textContent = (r.interno ? "Venda da Scuba: o recebido é o sinal que caiu no Pix." : "Venda de parceiro: ele fica com 10% de comissão. Lance aqui o que ele repassar para a Scuba.") +
       (e.base ? " Tabela: " + reais(e.base) + " por pessoa." : "");
     $("ed-salvar").disabled = false; $("ed-salvar").textContent = "Salvar";
     $("ed").showModal();
