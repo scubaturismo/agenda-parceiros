@@ -206,6 +206,9 @@
   const DEMO_KEY = "scuba-demo-reservas";
   const demoReservas = () => JSON.parse(localStorage.getItem(DEMO_KEY) || "[]");
 
+  // Saída que começa hoje já embarcou de manhã: não aparece mais para venda.
+  function hoje() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+
   async function carregar() {
     if (DEMO) {
       parceiro = quem;
@@ -224,7 +227,7 @@
     const r = await fetch(C.apiUrl + "?nome=" + encodeURIComponent(quem));
     const j = await r.json();
     if (!j.ok) throw new Error(j.erro || "Não foi possível carregar a agenda.");
-    parceiro = j.parceiro; saidas = j.saidas; atualizadoEm = new Date(j.atualizadoEm);
+    parceiro = j.parceiro; saidas = j.saidas.filter(s => s.inicio > hoje()); atualizadoEm = new Date(j.atualizadoEm);
   }
 
   async function enviarReserva(dados) {
