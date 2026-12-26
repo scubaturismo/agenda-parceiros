@@ -40,8 +40,18 @@ const CONFIG = {
 };
 
 const ABA_RESERVAS = 'Reservas';
-const CAB_RESERVAS = ['Criada em', 'ID saída', 'Data', 'Saída', 'Barco', 'Parceiro', 'Qtd', 'Clientes', 'Contato', 'Observação', 'Status'];
+const CAB_RESERVAS = ['Criada em', 'ID saída', 'Data', 'Saída', 'Barco', 'Parceiro', 'Qtd', 'Clientes', 'Contato', 'Observação', 'Status', 'Opcionais', 'Pagamento'];
 const STATUS_LIVRES = ['cancelada', 'cancelado', 'recusada'];
+
+// Opcionais que o parceiro marca na pré-reserva (chave enviada pelo site → texto na planilha).
+const OPCIONAIS = [
+  ['batismo', 'Batismo'],
+  ['credenciado', 'Mergulho credenciado'],
+  ['fotoSub', 'Foto sub'],
+  ['drone', 'Drone'],
+  ['canoa', 'Canoa havaiana'],
+];
+const PAGAMENTO = { nada: 'Não pagou', sinal: 'Sinal pago', integral: 'Pago integral' };
 
 /* ---------- Entrada HTTP ---------- */
 
@@ -58,6 +68,9 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     const d = JSON.parse(e.postData.contents);
+    // Área de controle da Scuba: lista completa (telefones incluídos), só com a chave.
+    // Vem por POST para a chave não ficar no endereço.
+    if (d.acao === 'controle') return json_(controle_(d.chave));
     const parceiro = parceiro_(d.nome);
     const clientes = (d.clientes || []).map(c => String(c).trim()).filter(Boolean).slice(0, 30);
     if (!clientes.length) throw new Error('Informe o nome de pelo menos um cliente.');
@@ -70,12 +83,15 @@ function doPost(e) {
     if (clientes.length > saida.vagasLivres) {
       throw new Error('Só restam ' + saida.vagasLivres + ' vaga(s) nesta saída.');
     }
+    const opcionais = opcionaisTexto_(d.opcionais, clientes.length);
+    const pagamento = pagamentoTexto_(d.pagamento);
     aba_(ABA_RESERVAS, CAB_RESERVAS).appendRow([
       new Date(), saida.id, saida.inicio, saida.titulo, saida.barco, texto_(parceiro.nome),
       clientes.length, texto_(clientes.join('\n')), texto_(contato), texto_(String(d.obs || '').trim().slice(0, 300)), 'pendente',
+      texto_(opcionais), texto_(pagamento),
     ]);
     SpreadsheetApp.flush();
-    avisar_(parceiro, saida, clientes, contato, d.obs);
+    avisar_(parceiro, saida, clientes, contato, d.obs, opcionais, pagamento);
     return json_({ ok: true });
   } catch (err) {
     return json_({ ok: false, erro: err.message });
@@ -114,7 +130,7 @@ function saidas_(parceiro) {
 
     const daSaida = reservas.filter(r => r.id === id && !STATUS_LIVRES.includes(r.status));
     const reservadas = daSaida.reduce((n, r) => n + r.qtd, 0);
-    return {
+    const base = {
       id,
       inicio: inicioDia,
       fim: dia(fim),
@@ -122,25 +138,66 @@ function saidas_(parceiro) {
       titulo,
       barco,
       lotacao,
+      ocupadasScuba,
       vagasLivres: Math.max(0, lotacao - ocupadasScuba - reservadas),
       valor: campo_(desc, 'valor'),
+    };
+    // Parceiro vê só as próprias pré-reservas; a área de controle (parceiro null) vê todas.
+    if (!parceiro) return Object.assign(base, { reservas: reservas.filter(r => r.id === id) });
+    return Object.assign(base, {
       minhasReservas: daSaida
         .filter(r => chaveNome_(r.parceiro) === parceiro.chave)
-        .map(r => ({ qtd: r.qtd, clientes: r.clientes, status: r.status, criadaEm: r.criadaEm })),
-    };
+        .map(r => ({ qtd: r.qtd, clientes: r.clientes, status: r.status, criadaEm: r.criadaEm, opcionais: r.opcionais, pagamento: r.pagamento })),
+    });
   }).filter(Boolean).sort((a, b) => a.inicio.localeCompare(b.inicio));
 }
 
 function reservas_() {
-  const v = aba_(ABA_RESERVAS, CAB_RESERVAS).getDataRange().getValues().slice(1);
-  return v.filter(r => r[1]).map(r => ({
+  const v = aba_(ABA_RESERVAS, CAB_RESERVAS).getDataRange().getValues();
+  return v.map((r, i) => ({ r, linha: i + 1 })).slice(1).filter(x => x.r[1]).map(({ r, linha }) => ({
+    linha,
     criadaEm: r[0] instanceof Date ? r[0].toISOString() : String(r[0]),
     id: String(r[1]),
     parceiro: String(r[5]),
     qtd: Number(r[6]) || 0,
     clientes: String(r[7]).split('\n').filter(Boolean),
+    contato: String(r[8] || ''),
+    obs: String(r[9] || ''),
     status: String(r[10] || 'pendente').trim().toLowerCase(),
+    opcionais: String(r[11] || ''),
+    pagamento: String(r[12] || ''),
   }));
+}
+
+/** Lista completa para a Scuba: todas as saídas abertas com todas as reservas e telefones. */
+function controle_(chave) {
+  const certa = PropertiesService.getScriptProperties().getProperty('CHAVE_ADMIN');
+  if (!certa) throw new Error('A chave da Scuba ainda não foi criada: rode a função criarChaveAdmin no Apps Script.');
+  if (String(chave || '').trim() !== certa) {
+    Utilities.sleep(1500); // atrasa quem tenta adivinhar
+    throw new Error('Chave inválida.');
+  }
+  return {
+    ok: true,
+    controle: true,
+    atualizadoEm: new Date().toISOString(),
+    planilha: SpreadsheetApp.openById(CONFIG.PLANILHA_ID).getUrl(),
+    saidas: saidas_(null),
+  };
+}
+
+function opcionaisTexto_(o, max) {
+  if (!o || typeof o !== 'object') return '';
+  return OPCIONAIS.map(([k, nome]) => {
+    const n = Math.min(Math.max(parseInt(o[k], 10) || 0, 0), max);
+    return n ? nome + (n > 1 ? ' ×' + n : '') : '';
+  }).filter(Boolean).join(' · ');
+}
+
+function pagamentoTexto_(p) {
+  if (!p || !PAGAMENTO[p.situacao]) return '';
+  const valor = String(p.valor || '').replace(/[^\d.,]/g, '').slice(0, 12);
+  return PAGAMENTO[p.situacao] + (valor && p.situacao !== 'nada' ? ' · R$ ' + valor : '');
 }
 
 /** Parceiro = nome informado na tela de entrada do site (ex.: "Ana (Agência Mar Azul)"). */
@@ -155,12 +212,14 @@ function chaveNome_(s) {
   return semAcento_(String(s).replace(/\s+/g, ' ').trim());
 }
 
-function avisar_(parceiro, saida, clientes, contato, obs) {
+function avisar_(parceiro, saida, clientes, contato, obs, opcionais, pagamento) {
   if (!CONFIG.EMAIL_AVISO) return;
   MailApp.sendEmail(CONFIG.EMAIL_AVISO,
     'Pré-reserva: ' + parceiro.nome + ' – ' + clientes.length + ' vaga(s) – ' + saida.titulo + ' ' + saida.inicio,
     'Parceiro: ' + parceiro.nome + '\nSaída: ' + saida.titulo + ' (' + saida.inicio + ')\nBarco: ' + saida.barco +
-    '\nClientes:\n- ' + clientes.join('\n- ') + '\nContato: ' + contato + (obs ? '\nObs.: ' + obs : '') +
+    '\nClientes:\n- ' + clientes.join('\n- ') + '\nContato: ' + contato +
+    (opcionais ? '\nOpcionais: ' + opcionais : '') + (pagamento ? '\nPagamento: ' + pagamento : '') +
+    (obs ? '\nObs.: ' + obs : '') +
     '\n\nVagas livres após esta pré-reserva: ' + (saida.vagasLivres - clientes.length) +
     '\nConfirme ou cancele na aba "Reservas" da planilha.');
 }
@@ -175,6 +234,9 @@ function aba_(nome, cabecalho) {
     a.appendRow(cabecalho);
     a.setFrozenRows(1);
     a.getRange(1, 1, 1, cabecalho.length).setFontWeight('bold');
+  } else if (a.getLastColumn() < cabecalho.length) {
+    // Planilha antiga: acrescenta as colunas novas (Opcionais, Pagamento) no cabeçalho.
+    a.getRange(1, 1, 1, cabecalho.length).setValues([cabecalho]).setFontWeight('bold');
   }
   return a;
 }
@@ -197,6 +259,20 @@ function semAcento_(s) {
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * Rode uma vez pelo editor: cria a chave da área de controle e mostra no Registro de execução.
+ * Se já existir, só mostra a atual. Para trocar: Configurações do projeto → Propriedades do script → CHAVE_ADMIN.
+ */
+function criarChaveAdmin() {
+  const props = PropertiesService.getScriptProperties();
+  let chave = props.getProperty('CHAVE_ADMIN');
+  if (!chave) {
+    chave = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+    props.setProperty('CHAVE_ADMIN', chave);
+  }
+  Logger.log('Chave da área de controle da Scuba: ' + chave);
 }
 
 /** Rode uma vez pelo editor para criar as abas e autorizar o acesso à agenda. */

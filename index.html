@@ -56,8 +56,9 @@
   .minhas ul { margin: 0; padding-left: 18px; }
   .status { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 1px 7px; border-radius: 99px; margin-left: 4px; }
   .status.pendente { background: #fff1cc; color: #7a5200; }
-  .status.confirmada { background: #d9f2e3; color: var(--ok); }
-  .status.cancelada { background: #fde0dd; color: var(--erro); }
+  .status.confirmada, .status.confirmado { background: #d9f2e3; color: var(--ok); }
+  .status.cancelada, .status.cancelado { background: #fde0dd; color: var(--erro); }
+  .minhas .det { color: var(--suave); font-size: 12.5px; }
 
   .acoes { display: flex; flex-wrap: wrap; gap: 8px; }
   .btn { font: inherit; font-size: 14px; font-weight: 600; border-radius: 9px; padding: 8px 14px; cursor: pointer; border: 1.5px solid transparent; display: inline-flex; align-items: center; gap: 6px; }
@@ -113,6 +114,37 @@
   .ficha-corpo li { margin-bottom: 4px; }
   .ficha-corpo .avisos li { color: #7a5200; }
   .ficha-corpo .contato { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--linha); font-size: 14px; color: var(--suave); }
+  /* Opcionais e pagamento na pré-reserva */
+  .opc { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 10px; }
+  .opc label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-weight: 500; font-size: 14px; border: 1.5px solid var(--linha); border-radius: 9px; padding: 4px 4px 4px 10px; }
+  .opc input { width: 56px; padding: 6px; text-align: center; }
+  .pag { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pag select { flex: 1 1 180px; font: inherit; font-size: 15px; padding: 9px 11px; border: 1.5px solid var(--linha); border-radius: 9px; background: var(--branco); color: var(--texto); }
+  .pag input { flex: 1 1 140px; width: auto; }
+
+  /* Área de controle da Scuba */
+  .entrada .btn + .btn { margin-top: 8px; }
+  .ctl-barra { background: var(--branco); border-radius: 14px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; box-shadow: 0 6px 24px rgba(6,58,82,.12); font-size: 14px; }
+  .ctl-barra .lado { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .ctl-barra label { display: inline-flex; gap: 6px; align-items: center; margin: 0; font-weight: 500; }
+  .ctl-barra input[type=checkbox] { width: auto; }
+  .ctl-barra a.btn { text-decoration: none; }
+  .ctl { background: var(--branco); border: 1px solid var(--linha); border-radius: 14px; margin: 12px 0; overflow: hidden; }
+  .ctl-cab { padding: 12px 16px; border-left: 6px solid; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; align-items: baseline; }
+  .ctl-cab b { font-size: 16px; }
+  .ctl-num { font-size: 13.5px; color: var(--suave); }
+  .ctl-extras { padding: 0 16px 10px 22px; font-size: 13.5px; color: var(--mar-2); font-weight: 600; }
+  .res { border-top: 1px solid var(--linha); padding: 10px 16px 10px 22px; display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 6px 14px; font-size: 14px; }
+  .res.cancelada, .res.cancelado, .res.recusada { opacity: .5; }
+  .res .nomes { font-weight: 600; }
+  .res .rot { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); font-weight: 600; margin-top: 2px; }
+  .res .obs { grid-column: 1 / -1; color: var(--suave); font-size: 13.5px; }
+  .res a { color: var(--mar-2); font-weight: 600; }
+  .pago { font-weight: 700; }
+  .pago.nao { color: var(--erro); } .pago.sinal { color: var(--alerta); } .pago.integral { color: var(--ok); } .pago.sem { color: var(--suave); font-weight: 400; }
+  .ctl-vazio, .ctl-acoes { padding: 10px 16px 12px 22px; border-top: 1px solid var(--linha); font-size: 14px; color: var(--suave); }
+  .ctl-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+  @media (max-width: 620px) { .res { grid-template-columns: 1fr; } }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--texto); color: var(--branco); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: .2s; pointer-events: none; z-index: 10; max-width: calc(100vw - 32px); }
   .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
   @media (max-width: 480px) { .card { grid-template-columns: 68px 1fr; } .data .dia { font-size: 24px; } }
@@ -142,10 +174,22 @@
     </form>
     <div class="filtros" id="filtros" role="group" aria-label="Filtrar saídas" hidden></div>
     <div id="lista" hidden><p class="aviso-tela">Carregando agenda…</p></div>
+
+    <form class="entrada" id="ctl-entrada" hidden novalidate>
+      <h2>Área da Scuba</h2>
+      <p>Todos os agendados de cada saída, com telefone, quem agendou, pagamento e opcionais. Só para a equipe da Scuba.</p>
+      <label for="ctl-chave">Chave da Scuba</label>
+      <input id="ctl-chave" type="password" autocomplete="current-password" required>
+      <p class="erro-form" id="ctl-erro" role="alert"></p>
+      <button class="btn btn-res" type="submit">Abrir controle</button>
+      <a class="btn btn-sec" href="./">Voltar para a agenda</a>
+    </form>
+    <div id="ctl" hidden></div>
   </div>
 </main>
 
-<footer>Agenda sujeita a condições de mar e tempo. A pré-reserva segura as vagas; a reserva só vale depois da confirmação da Scuba.</footer>
+<footer>Agenda sujeita a condições de mar e tempo. A pré-reserva segura as vagas; a reserva só vale depois da confirmação da Scuba.
+  <br><a class="trocar" href="#controle" id="ir-controle">Área da Scuba</a></footer>
 
 <dialog id="modal">
   <div class="modal-cab"><h3 id="m-titulo"></h3><p id="m-sub"></p></div>
@@ -161,7 +205,18 @@
     <div id="clientes"></div>
     <label for="contato">Telefone de contato <small>(seu ou do cliente responsável)</small></label>
     <input id="contato" type="tel" autocomplete="tel" placeholder="(73) 9 9999-9999" required>
-    <label for="obs">Observação <small>(opcional: certificação, batismo, restrição alimentar…)</small></label>
+    <label>Opcionais <small>(quantas pessoas em cada)</small></label>
+    <div class="opc" id="opcionais"></div>
+    <label for="pag-sit">Pagamento</label>
+    <div class="pag">
+      <select id="pag-sit">
+        <option value="nada">Ainda não pagou</option>
+        <option value="sinal">Pagou o sinal</option>
+        <option value="integral">Pagou tudo</option>
+      </select>
+      <input id="pag-valor" type="text" inputmode="decimal" maxlength="12" placeholder="Valor pago (R$)" aria-label="Valor pago em reais" disabled>
+    </div>
+    <label for="obs">Observação <small>(opcional: certificação, restrição alimentar, transporte…)</small></label>
     <textarea id="obs" rows="2" maxlength="300"></textarea>
     <p class="resumo-form" id="m-resumo"></p>
     <p class="erro-form" id="m-erro" role="alert"></p>
@@ -202,6 +257,16 @@
   const quando = s => noites(s) === 0 ? SEM[d(s.inicio).getDay()] + ", " + dm(d(s.inicio)) : dm(d(s.inicio)) + " a " + dm(d(s.fim));
   const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
 
+  // Opcionais e pagamento: mesmos nomes que o Apps Script grava na planilha.
+  const OPC = [["batismo", "Batismo"], ["credenciado", "Mergulho credenciado"], ["fotoSub", "Foto sub"], ["drone", "Drone"], ["canoa", "Canoa havaiana"]];
+  const PAG = { nada: "Não pagou", sinal: "Sinal pago", integral: "Pago integral" };
+  const STATUS_LIVRES = ["cancelada", "cancelado", "recusada"];
+  const opcionaisTexto = (o, max) => OPC.map(([k, nome]) => {
+    const n = Math.min(Math.max(parseInt(o[k], 10) || 0, 0), max);
+    return n ? nome + (n > 1 ? " ×" + n : "") : "";
+  }).filter(Boolean).join(" · ");
+  const pagamentoTexto = p => PAG[p.situacao] + (p.valor && p.situacao !== "nada" ? " · R$ " + p.valor : "");
+
   /* ---------- dados: API real ou demonstração ---------- */
   const DEMO_KEY = "scuba-demo-reservas";
   const demoReservas = () => JSON.parse(localStorage.getItem(DEMO_KEY) || "[]");
@@ -235,7 +300,8 @@
       const s = saidas.find(x => x.id === dados.saidaId);
       if (dados.clientes.length > s.vagasLivres) throw new Error("Só restam " + s.vagasLivres + " vaga(s) nesta saída.");
       const res = demoReservas();
-      res.push({ id: s.id, parceiro, qtd: dados.clientes.length, clientes: dados.clientes, contato: dados.contato, obs: dados.obs, status: "pendente", criadaEm: new Date().toISOString() });
+      res.push({ id: s.id, parceiro, qtd: dados.clientes.length, clientes: dados.clientes, contato: dados.contato, obs: dados.obs, status: "pendente", criadaEm: new Date().toISOString(),
+        opcionais: opcionaisTexto(dados.opcionais, dados.clientes.length), pagamento: pagamentoTexto(dados.pagamento) });
       localStorage.setItem(DEMO_KEY, JSON.stringify(res));
       return;
     }
@@ -292,7 +358,8 @@
     if (!m.length) return "";
     const total = m.reduce((n, r) => n + r.qtd, 0);
     return '<div class="minhas"><p>Suas pré-reservas: ' + plural(total, "vaga", "vagas") + "</p><ul>" +
-      m.map(r => "<li>" + r.clientes.map(esc).join(", ") + ' <span class="status ' + esc(r.status) + '">' + esc(r.status) + "</span></li>").join("") +
+      m.map(r => "<li>" + r.clientes.map(esc).join(", ") + ' <span class="status ' + esc(r.status) + '">' + esc(r.status) + "</span>" +
+        (r.opcionais || r.pagamento ? '<br><span class="det">' + esc([r.opcionais, r.pagamento].filter(Boolean).join(" · ")) + "</span>" : "") + "</li>").join("") +
       "</ul></div>";
   }
 
@@ -391,7 +458,16 @@
     $("mais").disabled = n >= atual.vagasLivres;
     $("m-limite").textContent = n >= atual.vagasLivres ? "todas as vagas livres" : "até " + atual.vagasLivres;
     $("m-resumo").textContent = "Você vai segurar " + plural(n, "vaga", "vagas") + " de " + atual.vagasLivres + " livres.";
+    document.querySelectorAll("[data-opc]").forEach(i => { i.max = n; if (+i.value > n) i.value = n; });
   }
+
+  $("opcionais").innerHTML = OPC.map(([k, nome]) =>
+    "<label>" + nome + '<input type="number" min="0" max="1" value="0" inputmode="numeric" data-opc="' + k + '" aria-label="' + nome + ': quantas pessoas"></label>').join("");
+  $("pag-sit").onchange = () => {
+    const pagou = $("pag-sit").value !== "nada";
+    $("pag-valor").disabled = !pagou;
+    if (!pagou) $("pag-valor").value = "";
+  };
 
   function qtd() { return $("clientes").children.length; }
 
@@ -407,6 +483,8 @@
     $("m-titulo").textContent = atual.titulo;
     $("m-sub").textContent = quando(atual) + " · ⛵ " + atual.barco + " · " + plural(atual.vagasLivres, "vaga livre", "vagas livres");
     $("clientes").innerHTML = ""; $("contato").value = ""; $("obs").value = ""; $("m-erro").textContent = "";
+    document.querySelectorAll("[data-opc]").forEach(i => i.value = 0);
+    $("pag-sit").value = "nada"; $("pag-sit").onchange();
     $("enviar").disabled = false; $("enviar").textContent = "Enviar pré-reserva";
     $("modal").showModal();
     definirQtd(1);
@@ -424,7 +502,10 @@
     if (contato.replace(/\D/g, "").length < 10) { $("m-erro").textContent = "Informe um telefone com DDD."; $("contato").focus(); return; }
     $("enviar").disabled = true; $("enviar").textContent = "Enviando…"; $("m-erro").textContent = "";
     try {
-      await enviarReserva({ saidaId: atual.id, clientes, contato, obs: $("obs").value.trim() });
+      const opcionais = {};
+      document.querySelectorAll("[data-opc]").forEach(i => opcionais[i.dataset.opc] = Math.min(Math.max(parseInt(i.value, 10) || 0, 0), clientes.length));
+      const pagamento = { situacao: $("pag-sit").value, valor: $("pag-valor").value.replace(/[^\d.,]/g, "") };
+      await enviarReserva({ saidaId: atual.id, clientes, contato, obs: $("obs").value.trim(), opcionais, pagamento });
       $("modal").close();
       toast("Pré-reserva enviada: " + plural(clientes.length, "vaga", "vagas") + ". A Scuba vai confirmar.");
       await atualizar();
@@ -472,8 +553,147 @@
     entrarNaAgenda();
   };
 
-  if (quem) entrarNaAgenda(); else mostrarEntrada();
-  if (!DEMO) setInterval(() => { if (quem && !$("modal").open && !$("ficha").open) atualizar(); }, 60000);
+  /* ---------- área de controle da Scuba (#controle) ---------- */
+  const CHAVE_KEY = "scuba-controle-chave";
+  let ctl = null, ctlTodas = false;
+
+  function telefone(t) {
+    let n = String(t || "").replace(/\D/g, "");
+    if (n.length < 10) return esc(t || "—");
+    if (!(n.startsWith("55") && n.length >= 12)) n = "55" + n;
+    return '<a href="https://wa.me/' + n + '" target="_blank" rel="noopener">' + esc(t) + "</a>";
+  }
+
+  function pagHtml(p) {
+    if (!p) return '<span class="pago sem">não informado</span>';
+    const cls = /^pago integral/i.test(p) ? "integral" : /^sinal/i.test(p) ? "sinal" : /^não pagou/i.test(p) ? "nao" : "sem";
+    return '<span class="pago ' + cls + '">' + esc(p) + "</span>";
+  }
+
+  // "Batismo ×2 · Drone" das reservas ativas → { Batismo: 2, Drone: 1 }
+  function somaOpcionais(reservas) {
+    const tot = {};
+    reservas.forEach(r => String(r.opcionais || "").split(" · ").filter(Boolean).forEach(x => {
+      const m = x.match(/^(.*?)(?: ×(\d+))?$/);
+      tot[m[1]] = (tot[m[1]] || 0) + (parseInt(m[2], 10) || 1);
+    }));
+    return Object.entries(tot).map(([k, n]) => k + ": " + n).join(" · ");
+  }
+
+  function controleDemo() {
+    const res = demoReservas();
+    return {
+      ok: true, controle: true, atualizadoEm: new Date().toISOString(), planilha: "",
+      saidas: window.SAIDAS_DEMO.map(s => {
+        const daSaida = res.filter(r => r.id === s.id);
+        const ocup = s.ocupadas + daSaida.filter(r => !STATUS_LIVRES.includes(r.status)).reduce((n, r) => n + r.qtd, 0);
+        return Object.assign({}, s, { ocupadasScuba: s.ocupadas, vagasLivres: Math.max(0, s.lotacao - ocup), reservas: daSaida });
+      })
+    };
+  }
+
+  async function carregarControle(chave) {
+    $("ctl-entrada").hidden = true; $("ctl").hidden = false;
+    $("ctl").innerHTML = '<p class="aviso-tela">Carregando reservas…</p>';
+    try {
+      let j;
+      if (DEMO) j = controleDemo();
+      else {
+        const r = await fetch(C.apiUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ acao: "controle", chave }) });
+        j = await r.json();
+      }
+      const antiga = "O Apps Script ainda está na versão antiga. Publique a nova versão do Codigo.gs (passo a passo em COMO-INSTALAR.md).";
+      // A versão antiga trata o pedido como pré-reserva e reclama do nome.
+      if (!j.ok && /informe seu nome/i.test(j.erro || "")) throw new Error(antiga);
+      if (!j.ok) throw new Error(j.erro || "Não foi possível abrir o controle.");
+      if (!j.controle) throw new Error(antiga);
+      localStorage.setItem(CHAVE_KEY, chave);
+      ctl = j; desenharControle();
+    } catch (e) {
+      localStorage.removeItem(CHAVE_KEY);
+      $("ctl").hidden = true; $("ctl-entrada").hidden = false;
+      $("ctl-erro").textContent = e.message; $("ctl-chave").focus();
+    }
+  }
+
+  function desenharControle() {
+    const abertas = ctl.saidas.filter(s => s.inicio > hoje()).sort((a, b) => a.inicio.localeCompare(b.inicio));
+    const ativasDe = s => (s.reservas || []).filter(r => !STATUS_LIVRES.includes(r.status));
+    const vis = abertas.filter(s => ctlTodas || (s.reservas || []).length || s.ocupadasScuba);
+    const pessoas = abertas.reduce((n, s) => n + ativasDe(s).reduce((m, r) => m + r.qtd, 0), 0);
+    let html =
+      '<div class="ctl-barra"><span>Atualizado às ' + new Date(ctl.atualizadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) +
+        " · <b>" + plural(pessoas, "pessoa agendada", "pessoas agendadas") + "</b> pelo app</span>" +
+      '<span class="lado"><label><input type="checkbox" id="ctl-todas"' + (ctlTodas ? " checked" : "") + "> Mostrar saídas sem reserva</label>" +
+        (ctl.planilha ? '<a class="btn btn-sec" href="' + esc(ctl.planilha) + '" target="_blank" rel="noopener">Abrir planilha</a>' : "") +
+        '<button class="btn btn-sec" type="button" id="ctl-atualizar">Atualizar</button>' +
+        '<button class="btn btn-sec" type="button" id="ctl-sair">Sair</button></span></div>';
+    if (!vis.length) html += '<p class="vazio">Nenhuma reserva nas próximas saídas.</p>';
+    let mesAtual = "";
+    vis.forEach(s => {
+      const i = d(s.inicio), prod = P[s.produto] || { cor: "#5d6b72" };
+      const chave = MES[i.getMonth()] + " " + i.getFullYear();
+      if (chave !== mesAtual) { html += '<h2 class="mes">' + chave + "</h2>"; mesAtual = chave; }
+      const ativas = ativasDe(s), n = ativas.reduce((m, r) => m + r.qtd, 0), extras = somaOpcionais(ativas);
+      html += '<article class="ctl"><div class="ctl-cab" style="border-color:' + prod.cor + '"><b>' + quando(s) + " · " + esc(s.titulo) + "</b>" +
+        '<span class="ctl-num">' + plural(n, "agendado", "agendados") + " no app" +
+        (s.ocupadasScuba ? " · " + s.ocupadasScuba + " marcadas direto na agenda" : "") +
+        " · " + plural(s.vagasLivres, "vaga livre", "vagas livres") + " de " + s.lotacao + "</span></div>" +
+        (extras ? '<div class="ctl-extras">Opcionais: ' + esc(extras) + "</div>" : "");
+      const res = s.reservas || [];
+      if (!res.length) html += '<div class="ctl-vazio">' + (s.ocupadasScuba ? "As vagas ocupadas foram marcadas direto na agenda (linha \"Ocupadas\"), sem nomes no app." : "Sem reservas.") + "</div>";
+      res.forEach(r => {
+        html += '<div class="res ' + esc(r.status) + '">' +
+          '<div><span class="rot">Clientes (' + r.qtd + ')</span><span class="nomes">' + r.clientes.map(esc).join(", ") + "</span> " +
+            '<span class="status ' + esc(r.status) + '">' + esc(r.status) + "</span></div>" +
+          '<div><span class="rot">Telefone</span>' + telefone(r.contato) + '<span class="rot">Agendado por</span>' + esc(r.parceiro) + "</div>" +
+          '<div><span class="rot">Pagamento</span>' + pagHtml(r.pagamento) + '<span class="rot">Opcionais</span>' + esc(r.opcionais || "—") + "</div>" +
+          (r.obs ? '<div class="obs">📝 ' + esc(r.obs) + "</div>" : "") +
+        "</div>";
+      });
+      if (ativas.length) html += '<div class="ctl-acoes"><button class="btn btn-sec" type="button" data-lista="' + esc(s.id) + '">Copiar lista de embarque</button></div>';
+      html += "</article>";
+    });
+    $("ctl").innerHTML = html;
+    $("ctl-todas").onchange = ev => { ctlTodas = ev.target.checked; desenharControle(); };
+    $("ctl-atualizar").onclick = () => carregarControle(localStorage.getItem(CHAVE_KEY) || "");
+    $("ctl-sair").onclick = () => { localStorage.removeItem(CHAVE_KEY); location.href = "./"; };
+    $("ctl").querySelectorAll("[data-lista]").forEach(b => b.onclick = () => copiarLista(b.dataset.lista));
+  }
+
+  function copiarLista(id) {
+    const s = ctl.saidas.find(x => x.id === id);
+    let k = 0;
+    const linhas = (s.reservas || []).filter(r => !STATUS_LIVRES.includes(r.status)).map(r =>
+      r.clientes.map((nome, j) => (++k) + ". " + nome + (j === 0
+        ? " · " + r.contato + " · por " + r.parceiro + (r.pagamento ? " · " + r.pagamento : "") + (r.opcionais ? " · " + r.opcionais : "")
+        : "")).join("\n")).join("\n");
+    const t = "*Lista de embarque · " + s.titulo + "*\n" + quando(s) + " · " + s.barco + "\n\n" + linhas +
+      (s.ocupadasScuba ? "\n\n+ " + s.ocupadasScuba + " vaga(s) marcada(s) direto na agenda" : "");
+    navigator.clipboard.writeText(t).then(() => toast("Lista copiada"), () => toast("Não deu para copiar"));
+  }
+
+  function abrirControle() {
+    document.querySelector("header h1").textContent = "Controle de reservas";
+    document.querySelector("header .sub").textContent = "Todos os agendados por saída: telefone, quem agendou, pagamento e opcionais.";
+    $("meta").innerHTML = ""; $("entrada").hidden = true; $("filtros").style.display = "none"; $("lista").hidden = true;
+    const chave = localStorage.getItem(CHAVE_KEY);
+    if (chave) carregarControle(chave); else { $("ctl-entrada").hidden = false; $("ctl-chave").focus(); }
+  }
+
+  $("ctl-entrada").onsubmit = ev => {
+    ev.preventDefault();
+    const chave = $("ctl-chave").value.trim();
+    if (!chave) { $("ctl-erro").textContent = "Digite a chave da Scuba."; return; }
+    $("ctl-erro").textContent = "";
+    carregarControle(chave);
+  };
+  window.addEventListener("hashchange", () => location.reload());
+
+  const MODO_CONTROLE = location.hash === "#controle";
+  if (MODO_CONTROLE) abrirControle();
+  else if (quem) entrarNaAgenda(); else mostrarEntrada();
+  if (!DEMO && !MODO_CONTROLE) setInterval(() => { if (quem && !$("modal").open && !$("ficha").open) atualizar(); }, 60000);
 })();
 </script>
 </body>

@@ -60,6 +60,31 @@ Valor: R$ 850
 
 O parceiro vê o status das próprias pré-reservas no site.
 
+Na pré-reserva, o parceiro também marca **opcionais** (batismo, mergulho credenciado, foto sub, drone, canoa
+havaiana, com quantas pessoas em cada) e o **pagamento** (não pagou / sinal / tudo, com o valor).
+Eles chegam nas colunas `Opcionais` e `Pagamento` da planilha. Você pode corrigir essas colunas à mão
+(ex.: `Sinal pago · R$ 180`, `Pago integral`, `Batismo ×2 · Drone`).
+
+## 5. Área da Scuba (controle de reservas)
+
+Link: **https://scubaturismo.github.io/agenda-parceiros/#controle** (também em "Área da Scuba", no rodapé).
+
+Mostra cada saída com todos os agendados: nomes, telefone (abre o WhatsApp), quem agendou, pagamento,
+opcionais, observação e status. Também tem o total de opcionais por saída e o botão **Copiar lista de embarque**.
+
+Ela abre só com a **chave da Scuba**. A chave fica guardada no Apps Script, nunca no site.
+
+**Para ligar (uma vez):**
+
+1. No Apps Script, troque todo o código de `Codigo.gs` pelo deste repositório e salve.
+2. No topo, escolha a função **criarChaveAdmin** e clique em **Executar**. A chave aparece no
+   **Registro de execução**. Guarde a chave e passe só para a equipe.
+3. Clique em **Implantar → Gerenciar implantações → lápis (Editar) → Versão: Nova versão → Implantar**.
+   O link do Apps Script continua o mesmo.
+
+Para trocar a chave (ex.: alguém saiu da equipe): **Configurações do projeto → Propriedades do script →
+CHAVE_ADMIN**. Troque o valor, ou apague e rode `criarChaveAdmin` de novo.
+
 ## Limites
 
 - Não há senha: quem tiver o link entra e pode fazer pré-reservas com qualquer nome.
