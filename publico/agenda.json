@@ -56,12 +56,12 @@
     },
     {
       "inicio": "2027-01-09",
-      "fim": "2027-01-10",
-      "produto": "abrolhos",
-      "titulo": "Pernoite · Abrolhos (2 dias)",
+      "fim": "2027-01-09",
+      "produto": "parcel",
+      "titulo": "Bate-volta · Parcel das Paredes",
       "barco": "Terra Matter",
-      "lotacao": 10,
-      "vagasLivres": 10
+      "lotacao": 17,
+      "vagasLivres": 15
     },
     {
       "inicio": "2027-01-16",
