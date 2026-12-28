@@ -216,7 +216,7 @@ function controle_(chave) {
   };
 }
 
-/** A Scuba corrige uma reserva pelo controle: status, valor, recebido, opcionais, observação. */
+/** A Scuba corrige uma reserva pelo controle: saída (data), nomes, telefone, vendedor, status, valores, opcionais, observação. */
 function editar_(d) {
   checarChave_(d.chave);
   const a = aba_(ABA_RESERVAS, CAB_RESERVAS);
@@ -229,15 +229,38 @@ function editar_(d) {
   }
   const status = String(d.status || '').toLowerCase();
   if (!STATUS_EDITAVEIS.includes(status)) throw new Error('Status inválido.');
+  const clientes = (Array.isArray(d.clientes) ? d.clientes : String(r[7]).split('\n'))
+    .map(c => String(c).trim().slice(0, 80)).filter(Boolean).slice(0, 30);
+  if (!clientes.length) throw new Error('A reserva precisa de pelo menos um nome.');
+  const parceiro = String(d.parceiro != null ? d.parceiro : r[5]).trim().slice(0, 80);
+  if (!parceiro) throw new Error('Diga quem vendeu.');
+  const contato = String(d.contato != null ? d.contato : r[8]).trim().slice(0, 40);
+
+  // Trocar de saída, aumentar o grupo ou reativar uma cancelada precisa de vaga livre.
+  const saidaId = String(d.saidaId || r[1]);
+  const mudouSaida = saidaId !== String(r[1]);
+  const ativaAntes = !STATUS_LIVRES.includes(String(r[10]).trim().toLowerCase());
+  const qtdAntes = Number(r[6]) || 0;
+  let destino = null;
+  if (mudouSaida || (status !== 'cancelada' && (clientes.length > qtdAntes || !ativaAntes))) {
+    destino = saidas_(null, DIAS_PASSADOS_CONTROLE).find(s => s.id === saidaId);
+    if (!destino) throw new Error('Essa saída não está mais na agenda.');
+    const livres = destino.vagasLivres + (!mudouSaida && ativaAntes ? qtdAntes : 0);
+    if (status !== 'cancelada' && clientes.length > livres) {
+      throw new Error('Essa saída só tem ' + livres + ' vaga(s) para esta reserva.');
+    }
+  }
   const cortesia = d.cortesia === true;
   const valorTotal = cortesia ? 0 : numero_(d.valorTotal);
   const recebido = cortesia ? 0 : numero_(d.recebido);
-  a.getRange(linha, 10, 1, 6).setValues([[
+  const nova = mudouSaida ? [destino.id, destino.inicio, destino.titulo, destino.barco] : [r[1], r[2], r[3], r[4]];
+  a.getRange(linha, 2, 1, 14).setValues([nova.concat([
+    texto_(parceiro), clientes.length, texto_(clientes.join('\n')), texto_(contato),
     texto_(String(d.obs || '').trim().slice(0, 500)), status,
     texto_(String(d.opcionais || '').trim().slice(0, 200)),
-    texto_(pagamentoTexto_(valorTotal, recebido, interno_(r[5]), cortesia)),
+    texto_(pagamentoTexto_(valorTotal, recebido, interno_(parceiro), cortesia)),
     valorTotal || '', recebido || '',
-  ]]);
+  ])]);
   SpreadsheetApp.flush();
   return { ok: true };
 }

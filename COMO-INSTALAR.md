@@ -82,7 +82,8 @@ quem vendeu, marca Scuba/Parceiro, valor, recebido, quanto falta, opcionais, obs
 **Copiar lista de embarque**.
 
 - **Comissão:** parceiro de fora fica com **10%**. O controle mostra a comissão e quanto a Scuba recebe de cada venda.
-- **Editar** (em cada reserva): status (pendente / confirmada / cancelada), cortesia, valor total, recebido, opcionais e observação.
+- **Editar** (em cada reserva): trocar a saída (mudar a data), nomes (um por linha; o número de vagas segue os nomes), telefone, quem vendeu, status, cortesia, valor total, recebido, opcionais e observação. Antes de salvar, o app confere se a saída tem vaga.
+- **Cancelar reserva** (dentro do Editar): pede confirmação, marca como cancelada e libera as vagas. A linha continua na planilha; para reativar, abra o Editar e mude o status.
 - **Cortesia** (quem vai por conta da Scuba): na pré-reserva feita com nome da Scuba, marque 🎁 Cortesia e escreva na observação quem é e por quê. A vaga fica ocupada, o valor é R$ 0 e a pessoa não entra nos valores do caixa (aparece à parte, como "N pessoas de cortesia"). Se só parte de um grupo for cortesia, faça o resto como reserva normal ou baixe o valor total.
   Quando o parceiro acertar, ponha o valor em "Recebido pela Scuba".
 - **Saídas que já passaram** (últimos 90 dias): para cobrar o que ficou pendente com os parceiros.

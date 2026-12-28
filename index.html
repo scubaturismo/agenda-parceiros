@@ -71,6 +71,7 @@
   .btn-res { background: var(--mar); color: var(--branco); }
   .btn-res:hover:not(:disabled) { background: var(--mar-2); }
   .btn-sec { background: var(--branco); color: var(--mar); border-color: var(--linha); }
+  .btn-perigo { background: var(--branco); color: var(--erro); border-color: var(--erro); margin-right: auto; }
   .btn-sec:hover:not(:disabled) { border-color: var(--mar); }
   .vazio, .aviso-tela { text-align: center; color: var(--suave); padding: 40px 0; }
   .aviso-tela.erro { color: var(--erro); }
@@ -251,6 +252,14 @@
 <dialog id="ed" aria-labelledby="ed-titulo">
   <div class="modal-cab"><h3 id="ed-titulo">Editar reserva</h3><p id="ed-sub"></p></div>
   <form id="ed-form" novalidate>
+    <label for="ed-saida">Saída (data)</label>
+    <select id="ed-saida" class="campo"></select>
+    <label for="ed-nomes">Nomes <small>(um por linha; o número de vagas segue o número de nomes)</small></label>
+    <textarea id="ed-nomes" rows="3" maxlength="1500"></textarea>
+    <div class="pag">
+      <label>Telefone<input id="ed-contato" type="tel" maxlength="40"></label>
+      <label>Vendido por <small>(agência ou vendedor)</small><input id="ed-parceiro" type="text" maxlength="80"></label>
+    </div>
     <label for="ed-status">Status</label>
     <select id="ed-status" class="campo">
       <option value="pendente">Pendente</option>
@@ -269,7 +278,8 @@
     <textarea id="ed-obs" rows="3" maxlength="500"></textarea>
     <p class="erro-form" id="ed-erro" role="alert"></p>
     <div class="rodape-form">
-      <button type="button" class="btn btn-sec" id="ed-cancelar">Cancelar</button>
+      <button type="button" class="btn btn-perigo" id="ed-cancelar-res">Cancelar reserva</button>
+      <button type="button" class="btn btn-sec" id="ed-cancelar">Fechar</button>
       <button type="submit" class="btn btn-res" id="ed-salvar">Salvar</button>
     </div>
   </form>
@@ -879,6 +889,13 @@
     const r = (s.reservas || []).find(x => x.linha === linha);
     editando = { s, r };
     $("ed-sub").textContent = r.clientes[0] + (r.qtd > 1 ? " +" + (r.qtd - 1) : "") + " · " + quando(s) + " · " + s.titulo;
+    const h = hoje();
+    $("ed-saida").innerHTML = ctl.saidas.filter(x => x.id === s.id || (x.fim || x.inicio) >= h).map(x =>
+      '<option value="' + esc(x.id) + '">' + esc(quando(x) + " · " + x.titulo + (x.id === s.id ? " (atual)" : " · " + plural(x.vagasLivres, "vaga livre", "vagas livres"))) + "</option>").join("");
+    $("ed-saida").value = s.id;
+    $("ed-nomes").value = r.clientes.join("\n");
+    $("ed-contato").value = r.contato || "";
+    $("ed-parceiro").value = r.parceiro || "";
     const st = r.status.replace(/o$/, "a");
     $("ed-status").value = ["pendente", "confirmada", "cancelada"].includes(st) ? st : "pendente";
     $("ed-total").value = numTxt(r.valorTotal);
@@ -887,33 +904,55 @@
     $("ed-opc").value = r.opcionais || "";
     $("ed-obs").value = r.obs || "";
     $("ed-erro").textContent = "";
-    const e = estimar(s.valor, s.produto, {}, r.qtd);
-    $("ed-dica").textContent = (r.interno ? "Venda da Scuba: o recebido é o sinal que caiu no Pix." : "Venda de parceiro: ele fica com 10% de comissão. Lance aqui o que ele repassar para a Scuba.") +
-      (e.base ? " Tabela: " + reais(e.base) + " por pessoa." : "");
+    $("ed-cancelar-res").hidden = !ativa(r);
+    dicaEd();
     $("ed-salvar").disabled = false; $("ed-salvar").textContent = "Salvar";
     $("ed").showModal();
   }
+  const nomesEd = () => $("ed-nomes").value.split("\n").map(x => x.trim()).filter(Boolean).slice(0, 30);
+  // Vagas que a reserva pode usar na saída escolhida (na própria saída, as dela já contam como suas).
+  const livresPara = (alvo, r) => alvo.vagasLivres + (alvo.id === editando.s.id && ativa(r) ? r.qtd : 0);
+  function dicaEd() {
+    const alvo = ctl.saidas.find(x => x.id === $("ed-saida").value) || editando.s, n = nomesEd().length || 1;
+    const e = estimar(alvo.valor, alvo.produto, {}, n);
+    $("ed-dica").textContent = (interno($("ed-parceiro").value) ? "Venda da Scuba: o recebido é o sinal que caiu no Pix." : "Venda de parceiro: ele fica com 10% de comissão. Lance aqui o que ele repassar para a Scuba.") +
+      (e.base ? " Tabela: " + reais(e.base) + " por pessoa" + (n > 1 ? " × " + n + " = " + reais(e.total) : "") + " (sem opcionais)." : "") +
+      (alvo.id !== editando.s.id ? " Mudou de saída: confira o valor." : "");
+  }
+  ["ed-saida", "ed-nomes", "ed-parceiro"].forEach(id => $(id).addEventListener("input", dicaEd));
   function marcarCortesiaEd() { const c = $("ed-cortesia").checked; $("ed-total").disabled = $("ed-recebido").disabled = c; if (c) $("ed-total").value = $("ed-recebido").value = ""; }
   $("ed-cortesia").onchange = marcarCortesiaEd;
   $("ed-cancelar").onclick = () => $("ed").close();
+  $("ed-cancelar-res").onclick = () => {
+    if (!confirm("Cancelar a reserva de " + editando.r.clientes[0] + "? As vagas voltam a ficar livres. Dá para reativar depois pelo Editar.")) return;
+    $("ed-status").value = "cancelada"; $("ed-form").requestSubmit();
+  };
   $("ed-form").onsubmit = async ev => {
     ev.preventDefault();
     const { s, r } = editando;
-    const campos = { status: $("ed-status").value, valorTotal: numero($("ed-total").value), recebido: numero($("ed-recebido").value),
+    const erro = t => { $("ed-erro").textContent = t; };
+    const alvo = ctl.saidas.find(x => x.id === $("ed-saida").value);
+    const campos = { saidaId: alvo.id, clientes: nomesEd(), contato: $("ed-contato").value.trim(), parceiro: $("ed-parceiro").value.trim(),
+      status: $("ed-status").value, valorTotal: numero($("ed-total").value), recebido: numero($("ed-recebido").value),
       opcionais: $("ed-opc").value.trim(), obs: $("ed-obs").value.trim(), cortesia: $("ed-cortesia").checked };
     if (campos.cortesia) campos.valorTotal = campos.recebido = 0;
-    if (campos.valorTotal && campos.recebido > campos.valorTotal) { $("ed-erro").textContent = "O recebido está maior que o valor total."; return; }
+    if (!campos.clientes.length) return erro("Escreva pelo menos um nome.");
+    if (!campos.parceiro) return erro("Diga quem vendeu (agência ou vendedor).");
+    if (campos.status !== "cancelada" && campos.clientes.length > livresPara(alvo, r))
+      return erro("Essa saída só tem " + plural(livresPara(alvo, r), "vaga", "vagas") + " para esta reserva.");
+    if (campos.valorTotal && campos.recebido > campos.valorTotal) return erro("O recebido está maior que o valor total.");
     $("ed-salvar").disabled = true; $("ed-salvar").textContent = "Salvando…";
     try {
       if (DEMO) {
-        const res = demoReservas(), x = res.find(y => y.linha === r.linha);
-        Object.assign(x, campos, { pagamento: pagamentoTexto(campos.valorTotal, campos.recebido, x.interno, campos.cortesia) });
+        const res = demoReservas(), x = res.find(y => y.linha === r.linha), int = interno(campos.parceiro);
+        Object.assign(x, campos, { id: alvo.id, qtd: campos.clientes.length, interno: int,
+          pagamento: pagamentoTexto(campos.valorTotal, campos.recebido, int, campos.cortesia) });
         localStorage.setItem(DEMO_KEY, JSON.stringify(res));
       } else {
         const j = await postar(Object.assign({ acao: "editar", chave: localStorage.getItem(CHAVE_KEY), linha: r.linha, id: s.id, cliente: r.clientes[0] }, campos));
         if (!j.ok) throw new Error(j.erro || "Não foi possível salvar.");
       }
-      $("ed").close(); toast("Reserva atualizada");
+      $("ed").close(); toast(campos.status === "cancelada" && ativa(r) ? "Reserva cancelada" : "Reserva atualizada");
       await carregarControle(localStorage.getItem(CHAVE_KEY) || "");
     } catch (e) {
       $("ed-erro").textContent = e.message;
