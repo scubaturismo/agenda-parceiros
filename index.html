@@ -161,7 +161,9 @@
   .res .obs { grid-column: 1 / -1; color: var(--suave); font-size: 13.5px; }
   .res a { color: var(--mar-2); font-weight: 600; }
   .pago { font-weight: 700; }
-  .pago.nao { color: var(--erro); } .pago.sinal { color: var(--alerta); } .pago.integral { color: var(--ok); } .pago.sem { color: var(--suave); font-weight: 400; }
+  .pago.nao { color: var(--erro); } .pago.sinal { color: var(--alerta); } .pago.integral { color: var(--ok); } .pago.sem { color: var(--suave); font-weight: 400; } .pago.cortesia { color: var(--mar-2); }
+  .cort { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; }
+  .cort input { width: auto; margin: 0; }
   .ctl-vazio, .ctl-acoes { padding: 10px 16px 12px 22px; border-top: 1px solid var(--linha); font-size: 14px; color: var(--suave); }
   .ctl-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
   @media (max-width: 620px) { .res { grid-template-columns: 1fr; } }
@@ -231,8 +233,9 @@
     <div class="opc" id="opcionais"></div>
     <p class="valor-box" id="m-valor"></p>
     <div class="pag" id="m-interno" hidden>
-      <label>Valor total (R$) <small>ajuste se tiver desconto</small><input id="m-total" type="text" inputmode="decimal" maxlength="12"></label>
-      <label>Valor já pago (R$) <small>sinal no Pix</small><input id="m-pix" type="text" inputmode="decimal" maxlength="12" placeholder="0"></label>
+      <label class="cort"><input type="checkbox" id="m-cortesia"> 🎁 Cortesia <small>(vai por conta da Scuba, não paga)</small></label>
+      <label data-pago>Valor total (R$) <small>ajuste se tiver desconto</small><input id="m-total" type="text" inputmode="decimal" maxlength="12"></label>
+      <label data-pago>Valor já pago (R$) <small>sinal no Pix</small><input id="m-pix" type="text" inputmode="decimal" maxlength="12" placeholder="0"></label>
     </div>
     <label for="obs">Observação <small>(opcional: certificação, restrição alimentar, transporte…)</small></label>
     <textarea id="obs" rows="2" maxlength="300"></textarea>
@@ -255,6 +258,7 @@
       <option value="cancelada">Cancelada (libera as vagas)</option>
     </select>
     <div class="pag">
+      <label class="cort"><input type="checkbox" id="ed-cortesia"> 🎁 Cortesia <small>(por conta da Scuba, não paga)</small></label>
       <label>Valor total (R$)<input id="ed-total" type="text" inputmode="decimal" maxlength="12"></label>
       <label>Recebido pela Scuba (R$)<input id="ed-recebido" type="text" inputmode="decimal" maxlength="12" placeholder="0"></label>
     </div>
@@ -343,7 +347,8 @@
     });
     return { total: Math.round(total * 100) / 100, base, semPreco };
   }
-  function pagamentoTexto(total, recebido, int) {
+  function pagamentoTexto(total, recebido, int, cortesia) {
+    if (cortesia) return "Cortesia (por conta da Scuba)";
     if (!recebido) return int ? "Não pagou" : "Acerto com o parceiro";
     if (total && recebido >= total) return "Pago integral · " + reais(recebido);
     return "Sinal pago · " + reais(recebido) + (total ? " · falta " + reais(total - recebido) : "");
@@ -383,10 +388,11 @@
       if (dados.clientes.length > s.vagasLivres) throw new Error("Só restam " + s.vagasLivres + " vaga(s) nesta saída.");
       const res = demoReservas();
       const int = interno(parceiro), q = dados.clientes.length;
-      const valorTotal = int && numero(dados.valorTotal) ? numero(dados.valorTotal) : estimar(s.valor, s.produto, dados.opcionais, q).total;
-      const recebido = int ? Math.min(numero(dados.recebido), valorTotal || Infinity) : 0;
+      const cortesia = int && dados.cortesia === true;
+      const valorTotal = cortesia ? 0 : int && numero(dados.valorTotal) ? numero(dados.valorTotal) : estimar(s.valor, s.produto, dados.opcionais, q).total;
+      const recebido = int && !cortesia ? Math.min(numero(dados.recebido), valorTotal || Infinity) : 0;
       res.push({ linha: res.length + 2, id: s.id, parceiro, qtd: q, clientes: dados.clientes, contato: dados.contato, obs: dados.obs, status: "pendente", criadaEm: new Date().toISOString(),
-        opcionais: opcionaisTexto(dados.opcionais, q), pagamento: pagamentoTexto(valorTotal, recebido, int), valorTotal, recebido, interno: int });
+        opcionais: opcionaisTexto(dados.opcionais, q), pagamento: pagamentoTexto(valorTotal, recebido, int, cortesia), valorTotal, recebido, interno: int, cortesia });
       localStorage.setItem(DEMO_KEY, JSON.stringify(res));
       return;
     }
@@ -558,6 +564,9 @@
   function recalcular() {
     const n = qtd(), e = estimar(atual.valor, atual.produto, opcEscolhidos(n), n), int = interno(quem);
     $("m-interno").hidden = !int;
+    const cortesia = int && $("m-cortesia").checked;
+    document.querySelectorAll("#m-interno [data-pago]").forEach(l => l.hidden = cortesia);
+    if (cortesia) { $("m-valor").innerHTML = "<b>🎁 Cortesia: R$ 0</b><br><small>A vaga fica reservada e não entra no caixa. Escreva na observação quem é e por quê.</small>"; return; }
     if (int && !totalManual) $("m-total").value = e.total ? e.total.toFixed(2).replace(".", ",").replace(/,00$/, "") : "";
     const falta = e.semPreco.length ? " + " + e.semPreco.join(", ") + " (valor a combinar)" : "";
     $("m-valor").innerHTML = e.total
@@ -569,6 +578,7 @@
     '<label data-opc-box="' + k + '">' + nome + '<input type="number" min="0" max="1" value="0" inputmode="numeric" data-opc="' + k + '" aria-label="' + nome + ': quantas pessoas"></label>').join("");
   $("opcionais").addEventListener("input", recalcular);
   $("m-total").addEventListener("input", () => { totalManual = true; });
+  $("m-cortesia").addEventListener("change", recalcular);
 
   function qtd() { return $("clientes").children.length; }
 
@@ -586,7 +596,7 @@
     $("clientes").innerHTML = ""; $("contato").value = ""; $("obs").value = ""; $("m-erro").textContent = "";
     document.querySelectorAll("[data-opc]").forEach(i => i.value = 0);
     document.querySelector('[data-opc-box="crianca"]').hidden = !MEIA_CRIANCA.includes(atual.produto);
-    $("m-pix").value = ""; totalManual = false;
+    $("m-pix").value = ""; totalManual = false; $("m-cortesia").checked = false;
     $("enviar").disabled = false; $("enviar").textContent = "Enviar pré-reserva";
     $("modal").showModal();
     definirQtd(1);
@@ -606,7 +616,7 @@
     try {
       const opcionais = opcEscolhidos(clientes.length);
       await enviarReserva({ saidaId: atual.id, clientes, contato, obs: $("obs").value.trim(), opcionais,
-        valorTotal: numero($("m-total").value), recebido: numero($("m-pix").value) });
+        valorTotal: numero($("m-total").value), recebido: numero($("m-pix").value), cortesia: interno(quem) && $("m-cortesia").checked });
       $("modal").close();
       toast("Pré-reserva enviada: " + plural(clientes.length, "vaga", "vagas") + ". A Scuba vai confirmar.");
       await atualizar();
@@ -685,9 +695,10 @@
 
   // Soma o dinheiro de um conjunto de saídas (reservas do app + vagas marcadas na agenda).
   function caixa(saidas) {
-    const t = { vendido: 0, comissao: 0, recebido: 0, noDia: 0, parceiros: 0, semValor: 0, pessoas: 0, agendaSemValor: 0 };
+    const t = { vendido: 0, comissao: 0, recebido: 0, noDia: 0, parceiros: 0, semValor: 0, pessoas: 0, agendaSemValor: 0, cortesias: 0 };
     saidas.forEach(s => {
       (s.reservas || []).filter(ativa).forEach(r => {
+        if (r.cortesia) { t.cortesias += r.qtd; return; } // vai por conta da Scuba: ocupa vaga, não entra no caixa
         t.pessoas += r.qtd;
         if (!r.valorTotal) t.semValor++;
         t.vendido += r.valorTotal || 0;
@@ -707,6 +718,7 @@
   }
 
   function pagHtml(r) {
+    if (r.cortesia) return '<span class="pago cortesia">🎁 Cortesia</span><span class="rot">Por conta da Scuba · não entra no caixa</span>';
     if (!r.valorTotal) return '<span class="pago sem">sem valor — clique em Editar</span>';
     const f = falta(r);
     const cls = !f ? "integral" : r.recebido ? "sinal" : "nao";
@@ -753,7 +765,7 @@
       if (!j.ok) throw new Error(j.erro || "Não foi possível abrir o controle.");
       if (!j.controle) throw new Error(antiga);
       localStorage.setItem(CHAVE_KEY, chave);
-      j.saidas.forEach(s => (s.reservas || []).forEach(r => { if (r.interno === undefined) r.interno = interno(r.parceiro); }));
+      j.saidas.forEach(s => (s.reservas || []).forEach(r => { if (r.interno === undefined) r.interno = interno(r.parceiro); if (r.cortesia === undefined) r.cortesia = /^cortesia/i.test(r.pagamento || ""); }));
       ctl = j; desenharControle();
     } catch (e) {
       localStorage.removeItem(CHAVE_KEY); ctl = null;
@@ -771,6 +783,7 @@
       c("falta receber no embarque (vendas Scuba)", reais(t.noDia), t.noDia ? "pend" : "") +
       c("a receber dos parceiros", reais(t.parceiros), t.parceiros ? "pend" : "") +
       "</div>" +
+      (t.cortesias ? '<p class="ctl-sub" style="padding:0">🎁 ' + plural(t.cortesias, "pessoa vai", "pessoas vão") + " de cortesia (por conta da Scuba). Ocupam vaga, mas não entram nos valores acima.</p>" : "") +
       (t.semValor ? '<p class="ctl-sub" style="padding:0">⚠️ ' + plural(t.semValor, "reserva está", "reservas estão") + " sem valor: abra e preencha em Editar.</p>" : "") +
       (t.agendaSemValor ? '<p class="ctl-sub" style="padding:0">⚠️ ' + plural(t.agendaSemValor, "vaga da agenda", "vagas da agenda") + " sem valor: a saída não tem a linha \"Valor:\" na agenda.</p>" : "") +
       '<p class="ctl-sub" style="padding:0">Vagas marcadas direto na agenda entram como vendas de parceiros, pelo preço base da saída (sem opcionais).</p>';
@@ -819,7 +832,8 @@
         (s.ocupadasScuba ? " · " + s.ocupadasScuba + " marcadas direto na agenda" : "") +
         (passada ? "" : " · " + plural(s.vagasLivres, "vaga livre", "vagas livres") + " de " + s.lotacao) + "</span></div>" +
         (ativas.length || a.n ? '<div class="ctl-sub">Vendido ' + reais(t.vendido) + (t.comissao ? " · comissão " + reais(t.comissao) : "") + " · recebido " + reais(t.recebido) +
-          (t.noDia ? " · falta no embarque " + reais(t.noDia) : "") + (t.parceiros ? " · a receber de parceiros " + reais(t.parceiros) : "") + "</div>" : "") +
+          (t.noDia ? " · falta no embarque " + reais(t.noDia) : "") + (t.parceiros ? " · a receber de parceiros " + reais(t.parceiros) : "") +
+          (t.cortesias ? " · 🎁 " + plural(t.cortesias, "cortesia", "cortesias") : "") + "</div>" : "") +
         (extras ? '<div class="ctl-extras">Opcionais: ' + esc(extras) + "</div>" : "");
       if (a.n) html += '<div class="ctl-vazio">🗓️ ' + plural(a.n, "vaga marcada", "vagas marcadas") + " direto na agenda por parceiros: " +
         (a.base ? plural(a.n, "pessoa", "pessoas") + " × " + reais(a.base) + " = " + reais(a.total) + " · comissão " + reais(a.comissao) +
@@ -851,7 +865,7 @@
     const linhas = (s.reservas || []).filter(ativa).map(r =>
       r.clientes.map((nome, j) => (++k) + ". " + nome + (j === 0
         ? " · " + r.contato + " · por " + r.parceiro + (r.opcionais ? " · " + r.opcionais : "") +
-          (r.valorTotal ? " · " + (falta(r) ? "falta " + reais(falta(r)) + (r.interno ? "" : " (parceiro)") : "pago") : "")
+          (r.cortesia ? " · cortesia" : r.valorTotal ? " · " + (falta(r) ? "falta " + reais(falta(r)) + (r.interno ? "" : " (parceiro)") : "pago") : "")
         : "")).join("\n")).join("\n");
     const t = "*Lista de embarque · " + s.titulo + "*\n" + quando(s) + " · " + s.barco + "\n\n" + linhas +
       (s.ocupadasScuba ? "\n\n+ " + s.ocupadasScuba + " vaga(s) marcada(s) direto na agenda" : "");
@@ -869,6 +883,7 @@
     $("ed-status").value = ["pendente", "confirmada", "cancelada"].includes(st) ? st : "pendente";
     $("ed-total").value = numTxt(r.valorTotal);
     $("ed-recebido").value = numTxt(r.recebido);
+    $("ed-cortesia").checked = !!r.cortesia; marcarCortesiaEd();
     $("ed-opc").value = r.opcionais || "";
     $("ed-obs").value = r.obs || "";
     $("ed-erro").textContent = "";
@@ -878,18 +893,21 @@
     $("ed-salvar").disabled = false; $("ed-salvar").textContent = "Salvar";
     $("ed").showModal();
   }
+  function marcarCortesiaEd() { const c = $("ed-cortesia").checked; $("ed-total").disabled = $("ed-recebido").disabled = c; if (c) $("ed-total").value = $("ed-recebido").value = ""; }
+  $("ed-cortesia").onchange = marcarCortesiaEd;
   $("ed-cancelar").onclick = () => $("ed").close();
   $("ed-form").onsubmit = async ev => {
     ev.preventDefault();
     const { s, r } = editando;
     const campos = { status: $("ed-status").value, valorTotal: numero($("ed-total").value), recebido: numero($("ed-recebido").value),
-      opcionais: $("ed-opc").value.trim(), obs: $("ed-obs").value.trim() };
+      opcionais: $("ed-opc").value.trim(), obs: $("ed-obs").value.trim(), cortesia: $("ed-cortesia").checked };
+    if (campos.cortesia) campos.valorTotal = campos.recebido = 0;
     if (campos.valorTotal && campos.recebido > campos.valorTotal) { $("ed-erro").textContent = "O recebido está maior que o valor total."; return; }
     $("ed-salvar").disabled = true; $("ed-salvar").textContent = "Salvando…";
     try {
       if (DEMO) {
         const res = demoReservas(), x = res.find(y => y.linha === r.linha);
-        Object.assign(x, campos, { pagamento: pagamentoTexto(campos.valorTotal, campos.recebido, x.interno) });
+        Object.assign(x, campos, { pagamento: pagamentoTexto(campos.valorTotal, campos.recebido, x.interno, campos.cortesia) });
         localStorage.setItem(DEMO_KEY, JSON.stringify(res));
       } else {
         const j = await postar(Object.assign({ acao: "editar", chave: localStorage.getItem(CHAVE_KEY), linha: r.linha, id: s.id, cliente: r.clientes[0] }, campos));

@@ -99,9 +99,11 @@ function doPost(e) {
     // O valor sai da tabela da saída; vendedor da Scuba pode ajustar (desconto) e informar o sinal do Pix.
     const interno = interno_(parceiro.nome);
     const estimado = estimar_(saida.valor, saida.produto, d.opcionais, clientes.length).total;
-    const valorTotal = interno && numero_(d.valorTotal) > 0 ? numero_(d.valorTotal) : estimado;
-    const recebido = interno ? Math.min(numero_(d.recebido), valorTotal || Infinity) : 0;
-    const pagamento = pagamentoTexto_(valorTotal, recebido, interno);
+    // Cortesia: só vendedor da Scuba marca; a vaga fica ocupada e o valor é zero.
+    const cortesia = interno && d.cortesia === true;
+    const valorTotal = cortesia ? 0 : interno && numero_(d.valorTotal) > 0 ? numero_(d.valorTotal) : estimado;
+    const recebido = interno && !cortesia ? Math.min(numero_(d.recebido), valorTotal || Infinity) : 0;
+    const pagamento = pagamentoTexto_(valorTotal, recebido, interno, cortesia);
     aba_(ABA_RESERVAS, CAB_RESERVAS).appendRow([
       new Date(), saida.id, saida.inicio, saida.titulo, saida.barco, texto_(parceiro.nome),
       clientes.length, texto_(clientes.join('\n')), texto_(contato), texto_(String(d.obs || '').trim().slice(0, 300)), 'pendente',
@@ -188,6 +190,7 @@ function reservas_() {
     valorTotal: numero_(r[13]),
     recebido: numero_(r[14]),
     interno: interno_(r[5]),
+    cortesia: /^cortesia/i.test(String(r[12] || '')),
   }));
 }
 
@@ -226,12 +229,13 @@ function editar_(d) {
   }
   const status = String(d.status || '').toLowerCase();
   if (!STATUS_EDITAVEIS.includes(status)) throw new Error('Status inválido.');
-  const valorTotal = numero_(d.valorTotal);
-  const recebido = numero_(d.recebido);
+  const cortesia = d.cortesia === true;
+  const valorTotal = cortesia ? 0 : numero_(d.valorTotal);
+  const recebido = cortesia ? 0 : numero_(d.recebido);
   a.getRange(linha, 10, 1, 6).setValues([[
     texto_(String(d.obs || '').trim().slice(0, 500)), status,
     texto_(String(d.opcionais || '').trim().slice(0, 200)),
-    texto_(pagamentoTexto_(valorTotal, recebido, interno_(r[5]))),
+    texto_(pagamentoTexto_(valorTotal, recebido, interno_(r[5]), cortesia)),
     valorTotal || '', recebido || '',
   ]]);
   SpreadsheetApp.flush();
@@ -290,7 +294,8 @@ function reais_(n) {
 }
 
 /** Resumo legível para a coluna Pagamento (os números ficam nas colunas Valor total e Recebido Scuba). */
-function pagamentoTexto_(total, recebido, interno) {
+function pagamentoTexto_(total, recebido, interno, cortesia) {
+  if (cortesia) return 'Cortesia (por conta da Scuba)';
   if (!recebido) return interno ? 'Não pagou' : 'Acerto com o parceiro';
   if (total && recebido >= total) return 'Pago integral · ' + reais_(recebido);
   return 'Sinal pago · ' + reais_(recebido) + (total ? ' · falta ' + reais_(total - recebido) : '');
