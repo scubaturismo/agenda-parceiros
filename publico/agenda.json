@@ -1,15 +1,6 @@
 {
   "saidas": [
     {
-      "inicio": "2026-12-29",
-      "fim": "2026-12-29",
-      "produto": "parcel",
-      "titulo": "Bate-volta · Parcel das Paredes",
-      "barco": "Terra Matter",
-      "lotacao": 17,
-      "vagasLivres": 9
-    },
-    {
       "inicio": "2026-12-30",
       "fim": "2026-12-30",
       "produto": "parcel",
